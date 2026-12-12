@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>学习时长记录</title>
+<style>
+:root {
+  --bg: #f4f6fa;
+  --card: #ffffff;
+  --text: #1f2430;
+  --muted: #7a8296;
+  --border: #e4e8ef;
+  --primary: #4f8ef7;
+  --primary-dark: #3b74d9;
+  --primary-soft: #eaf1fe;
+  --danger: #e5556c;
+  --soft: #f7f8fb;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font: 14px/1.5 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+h2 { font-size: 15px; margin: 0 0 12px; }
+button { font: inherit; cursor: pointer; border: 1px solid var(--border); background: #fff; color: var(--text); border-radius: 8px; padding: 6px 12px; transition: background .15s, border-color .15s; }
+button:hover { background: var(--soft); border-color: #cfd6e2; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+button.primary:hover { background: var(--primary-dark); }
+button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+button.danger:hover { background: #cf4a60; }
+button.small { padding: 3px 9px; font-size: 12px; }
+input, select { font: inherit; color: inherit; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; background: #fff; }
+input:focus, select:focus { outline: 2px solid var(--primary-soft); border-color: var(--primary); }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; box-shadow: 0 1px 2px rgba(20, 30, 50, .04); }
+.muted { color: var(--muted); }
+.empty { color: var(--muted); text-align: center; padding: 20px 0; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+
+/* 整体布局：左侧栏 + 内容区 */
+.app { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; flex: none; width: 208px; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 18px 12px; background: #fff; border-right: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 8px; padding: 0 8px; font-size: 15px; font-weight: 700; }
+.brand svg { flex: none; color: var(--primary); }
+.nav { display: flex; flex-direction: column; gap: 4px; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; color: var(--text); text-decoration: none; transition: background .15s; }
+.nav-item svg { flex: none; }
+.nav-item:hover { background: var(--soft); }
+.nav-item.on { background: var(--primary-soft); color: var(--primary-dark); font-weight: 600; }
+.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
+.side-title { padding: 0 4px; font-size: 12px; color: var(--muted); }
+.side-foot button { text-align: left; }
+main { flex: 1; min-width: 0; padding: 20px 24px 40px; }
+.view { max-width: 1160px; margin: 0 auto; }
+#view-home { max-width: 960px; }
+
+/* 计时器 */
+.timer { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 16px; margin-bottom: 16px; }
+.timer.running { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.timer-info { min-width: 0; }
+.timer-label { font-size: 12px; color: var(--muted); }
+.timer-name { font-size: 18px; font-weight: 600; }
+.timer-clock { font-size: 40px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 1px; line-height: 1; }
+.timer-clock.idle { color: var(--muted); }
+#stopBtn { font-size: 16px; padding: 10px 22px; }
+#runningNote { display: block; width: min(100%, 340px); margin-top: 8px; }
+
+/* 事项 */
+.grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+.add-item { display: flex; gap: 8px; margin-bottom: 10px; }
+.add-item input { flex: 1; min-width: 0; }
+.items { display: flex; flex-direction: column; gap: 6px; }
+.item { display: grid; grid-template-columns: 10px 1fr auto auto; column-gap: 8px; align-items: center; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; transition: border-color .15s, background .15s; }
+.item:hover, .item.active { border-color: var(--primary); background: var(--primary-soft); }
+.item .dot { grid-column: 1; grid-row: 1 / span 2; }
+.item .item-name { grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .item-today { grid-column: 2; grid-row: 2; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.item button.icon { grid-row: 1 / span 2; }
+.item button.icon:nth-of-type(1) { grid-column: 3; }
+.item button.icon:nth-of-type(2) { grid-column: 4; }
+.item.editing { cursor: default; }
+.item input.item-name { padding: 3px 8px; }
+button.icon { visibility: hidden; border: 0; background: transparent; color: var(--muted); padding: 0 4px; font-size: 14px; line-height: 1; }
+button.icon:hover { background: transparent; border: 0; color: var(--danger); }
+.item:hover button.icon, .entry:hover button.icon { visibility: visible; }
+@media (hover: none) { button.icon { visibility: visible; } } /* 触屏设备没有悬停，常显操作按钮 */
+
+/* 时间线 */
+.tl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.tl-nav { display: flex; align-items: center; gap: 6px; }
+.tl-title { margin: 0 6px 0 0; }
+.tl-tools { display: flex; align-items: center; gap: 10px; }
+.tl-date { font-weight: 600; min-width: 150px; text-align: center; font-variant-numeric: tabular-nums; }
+.tl-list { display: flex; flex-direction: column; gap: 2px; }
+.entry { display: grid; grid-template-columns: 44px 18px minmax(0, 1fr) auto; column-gap: 8px; align-items: center; padding: 6px 10px; border-radius: 8px; }
+.entry:hover { background: var(--soft); }
+.entry.running { background: var(--primary-soft); }
+/* 开始 / 结束时间：同样的样式，上下各一行 */
+.entry .time { grid-column: 1; line-height: 22px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.entry .start { grid-row: 1; }
+.entry .end { grid-row: 2; }
+/* 连接线：把两个时间连到事项上（圆点为事项颜色） */
+.entry .bracket { --line: #c5ccd9; grid-column: 2; grid-row: 1 / span 2; align-self: stretch; justify-self: start; width: 18px;
+  background:
+    radial-gradient(circle, var(--c) 0 4px, transparent 4.5px) 8px 7px / 8px 8px no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 10px / 8px 2px no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 calc(100% - 10px) / 8px 2px no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 11px / 2px calc(100% - 22px) no-repeat; }
+.entry .bracket.open {
+  background:
+    radial-gradient(circle, var(--c) 0 4px, transparent 4.5px) 8px 7px / 8px 8px no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 10px / 8px 2px no-repeat,
+    linear-gradient(var(--line), transparent) 0 11px / 2px calc(100% - 16px) no-repeat; }
+/* 事项名 + 时长挨在一起放在同一格：名称按实际宽度显示（过长才截断），时长紧跟其后 */
+.entry .main { grid-column: 3; grid-row: 1; display: flex; align-items: center; gap: 14px; min-width: 0; line-height: 22px; }
+.entry .name { flex: 0 1 auto; min-width: 0; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry .dur { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.entry .sub { grid-column: 3; grid-row: 2; display: flex; align-items: center; gap: 6px; min-width: 0; line-height: 22px; }
+.entry .note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.entry .note svg { vertical-align: -1px; margin-right: 4px; }
+.tag { flex: none; padding: 0 6px; font-size: 11px; line-height: 16px; border: 1px solid var(--border); border-radius: 4px; background: var(--soft); color: var(--muted); }
+.tag.live { background: var(--primary); border-color: var(--primary); color: #fff; }
+.entry .tools { grid-column: 4; grid-row: 1 / span 2; display: flex; white-space: nowrap; }
+.entry button.icon { font-size: 16px; }
+/* 编辑 / 新建记录的表单 */
+.entry.editing { display: block; padding: 10px; background: var(--soft); box-shadow: inset 0 0 0 1px var(--primary); }
+.edit-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.edit-form label { display: flex; align-items: center; gap: 6px; }
+.edit-form label > span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.edit-form input, .edit-form select { padding: 4px 8px; font-size: 13px; }
+.edit-form input[type=date] { width: 132px; }
+.edit-form input[type=time] { width: 96px; }
+.edit-form .note-field { flex: 1 1 240px; }
+.edit-form .note-field input { flex: 1; min-width: 0; }
+.edit-actions { display: flex; gap: 6px; margin-left: auto; }
+
+/* 统计 */
+.stats-controls { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 12px; }
+.stats-controls label { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.stats-controls label > span { white-space: nowrap; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; padding: 6px 10px; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button.on { background: var(--primary); color: #fff; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+.kpi { background: var(--soft); border-radius: 10px; padding: 10px 14px; }
+.kpi .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.kpi .l { font-size: 12px; color: var(--muted); }
+.charts { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
+.chart-box { border: 1px solid var(--border); border-radius: 10px; padding: 12px; min-width: 0; }
+.chart-box h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; }
+canvas { display: block; width: 100%; height: 280px; }
+#pieChart { height: 320px; max-width: 880px; margin: 0 auto; cursor: default; }
+.pie-total { margin-top: 4px; text-align: center; font-size: 13px; color: var(--muted); }
+.pie-total b { margin-left: 6px; font-size: 18px; color: var(--text); font-variant-numeric: tabular-nums; }
+.legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 12px; margin-top: 8px; font-size: 12px; }
+.legend .row { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 3px 8px; border-radius: 6px; }
+.legend .row.on { background: var(--primary-soft); }
+.legend .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.legend .val { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.table-wrap { overflow: auto; max-height: 360px; border: 1px solid var(--border); border-radius: 10px; margin-top: 12px; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
+th, td { padding: 6px 12px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+th { font-weight: 600; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: #fff; }
+thead th { position: sticky; top: 0; background: var(--soft); z-index: 1; }
+thead th:first-child { z-index: 2; background: var(--soft); }
+tbody tr:hover td { background: var(--soft); }
+tr.total td { font-weight: 600; background: var(--soft); position: sticky; bottom: 0; }
+tr.total td:first-child { z-index: 1; }
+td.zero { color: #c5cbd6; }
+th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
+
+#tip { position: fixed; display: none; pointer-events: none; background: rgba(31, 36, 48, .92); color: #fff; padding: 6px 10px; border-radius: 6px; font-size: 12px; line-height: 1.6; z-index: 10; max-width: 280px; box-shadow: 0 4px 12px rgba(0, 0, 0, .15); }
+#toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px); background: rgba(31, 36, 48, .92); color: #fff; padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 11; }
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (min-width: 1500px) { .charts { grid-template-columns: 1fr 1fr; } } /* 很宽的屏幕上两张图并排 */
+@media (max-width: 1000px) {
+  .grid { grid-template-columns: 1fr; }
+  .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+}
+@media (max-width: 860px) {
+  .app { flex-direction: column; }
+  .sidebar { position: sticky; z-index: 5; width: auto; height: auto; overflow: visible; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border-right: 0; border-bottom: 1px solid var(--border); }
+  .brand { padding: 0; }
+  .nav { flex-direction: row; }
+  .nav-item { padding: 6px 10px; }
+  .side-foot { margin: 0 0 0 auto; flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  .side-title { display: none; }
+  main { padding: 14px; }
+  .timer { grid-template-columns: 1fr; justify-items: start; gap: 8px; }
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6"/></svg>
+      学习时长记录
+    </div>
+    <nav class="nav">
+      <a class="nav-item" href="#/home" data-view="home"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg>主页</a>
+      <a class="nav-item" href="#/stats" data-view="stats"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6 20v-7"/><path d="M11 20V5"/><path d="M16 20v-10"/><path d="M21 20v-4"/></svg>统计看板</a>
+    </nav>
+    <div class="side-foot">
+      <div class="side-title">数据</div>
+      <button id="importBtn">导入 JSON</button>
+      <button id="exportBtn">导出 JSON</button>
+      <button id="csvBtn">导出 CSV</button>
+      <button id="demoBtn">载入示例数据</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+  </aside>
+
+  <main>
+    <!-- 主页 -->
+    <section class="view" id="view-home">
+      <section class="card timer" id="timerCard">
+        <div class="timer-info">
+          <div class="timer-label">计时器</div>
+          <div class="timer-name" id="timerName">未在计时 · 点击事项开始</div>
+          <input id="runningNote" maxlength="100" placeholder="备注（可选），如：背单词30min" hidden>
+        </div>
+        <div class="timer-clock idle" id="timerClock">00:00:00</div>
+        <button id="stopBtn" class="danger" disabled>结束</button>
+      </section>
+
+      <div class="grid">
+        <section class="card">
+          <h2>事项</h2>
+          <div class="add-item">
+            <input id="newItem" placeholder="新事项，如：Java语法" maxlength="30">
+            <button id="addBtn" class="primary">添加</button>
+          </div>
+          <div class="items" id="itemList"></div>
+        </section>
+
+        <section class="card">
+          <div class="tl-head">
+            <div class="tl-nav">
+              <h2 class="tl-title">时间线</h2>
+              <button id="prevDay" class="small" title="前一天">‹</button>
+              <div class="tl-date" id="tlDate"></div>
+              <button id="nextDay" class="small" title="后一天">›</button>
+              <button id="todayBtn" class="small">今天</button>
+            </div>
+            <div class="tl-tools">
+              <span class="muted" id="tlTotal"></span>
+              <button id="addEntryBtn" class="small">＋ 添加记录</button>
+            </div>
+          </div>
+          <div class="tl-list" id="tlList"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- 统计看板 -->
+    <section class="view" id="view-stats" hidden>
+      <section class="card">
+        <h2>统计看板</h2>
+        <div class="stats-controls">
+          <div class="seg" id="rangeSeg">
+            <button data-preset="today">今天</button>
+            <button data-preset="7d">近7天</button>
+            <button data-preset="week">本周</button>
+            <button data-preset="month">本月</button>
+            <button data-preset="year">本年</button>
+            <button data-preset="all">全部</button>
+          </div>
+          <label><span>自定义</span> <input type="date" id="fromDate"> <span>至</span> <input type="date" id="toDate"></label>
+          <label><span>粒度</span>
+            <select id="granSel">
+              <option value="auto">自动</option>
+              <option value="hour">小时</option>
+              <option value="day">天</option>
+              <option value="week">周</option>
+              <option value="month">月</option>
+              <option value="year">年</option>
+              <option value="custom">自定义</option>
+            </select>
+          </label>
+          <label id="customDaysWrap" hidden><span>每</span> <input type="number" id="customDays" value="7" min="1" max="365" style="width:70px"> <span>天</span></label>
+        </div>
+        <div class="kpis" id="kpis"></div>
+        <div class="charts">
+          <div class="chart-box">
+            <h3>各事项占比</h3>
+            <canvas id="pieChart"></canvas>
+            <div class="pie-total" id="pieTotal"></div>
+            <div class="legend" id="pieLegend"></div>
+          </div>
+          <div class="chart-box"><h3 id="lineTitle">总时长趋势</h3><canvas id="lineChart"></canvas></div>
+        </div>
+        <div class="table-wrap" id="tableWrap"></div>
+      </section>
+    </section>
+  </main>
+</div>
+<div id="tip"></div>
+<div id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- 工具 ----------
+  const $ = s => document.querySelector(s);
+  const MIN = 60000, DAY = 86400000;
+  const pad2 = n => String(n).padStart(2, '0');
+  const roundMin = ts => Math.round(ts / MIN) * MIN; // 取整到分钟
+  const fmtClock = ts => { const d = new Date(ts); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+  const hmToMin = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; }; // "09:05" → 545
+  const dayKey = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+  const startOfDay = ts => { const d = new Date(ts); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+  const addDays = (ts, n) => { const d = new Date(ts); d.setDate(d.getDate() + n); return startOfDay(d); };
+  const dayDiff = (from, ts) => Math.round((startOfDay(ts) - from) / DAY); // from 为某天 0 点
+  const parseDay = key => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d); };
+  const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+  const fmtDay = ts => `${dayKey(ts)} 周${WEEKDAYS[new Date(ts).getDay()]}`;
+  const md = ts => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()}`; };
+  const rangeText = (start, end) => startOfDay(start) === startOfDay(end - 1) ? fmtDay(start) : `${dayKey(start)} ~ ${dayKey(end - 1)}`;
+  const fmtDur = ms => { let m = Math.round(ms / MIN); const h = Math.floor(m / 60); m %= 60; return h ? (m ? `${h}h${m}m` : `${h}h`) : `${m}m`; };
+  const fmtElapsed = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 3600)}:${pad2(Math.floor(s / 60) % 60)}:${pad2(s % 60)}`; };
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const cleanNote = n => typeof n === 'string' ? n.trim().slice(0, 100) : '';
+  const FONT = (size, weight) => `${weight || 400} ${size}px -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif`;
+  const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const COLORS = { text: cssVar('--text'), muted: cssVar('--muted'), primary: cssVar('--primary'), grid: '#eef1f5', axis: '#dbe1ea' };
+
+  // ---------- 状态 ----------
+  const KEY = 'time-tracker-demo-v1';
+  const PALETTE = ['#4f8ef7', '#34c77b', '#f5a623', '#e5556c', '#9b6df0', '#2bb3c0', '#f06eaa', '#8bc34a', '#ff8a3d', '#5c6bc0'];
+
+  // 一条记录：{ id, itemId, start, end, note? }，起止时间是取整到分钟的时间戳
+  const makeSession = (itemId, start, end, note) => { const s = { id: uid(), itemId, start, end }; if (note) s.note = note; return s; };
+
+  function load() {
+    let raw = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { /* 损坏的数据按空处理 */ }
+    const s = raw && typeof raw === 'object' ? raw : {};
+    const items = (Array.isArray(s.items) ? s.items : []).filter(i => i && i.id && typeof i.name === 'string');
+    const ids = new Set(items.map(i => i.id));
+    const sessions = (Array.isArray(s.sessions) ? s.sessions : [])
+      .filter(x => x && ids.has(x.itemId) && Number.isFinite(x.start) && Number.isFinite(x.end) && x.end > x.start)
+      .map(x => { const rec = { id: x.id, itemId: x.itemId, start: x.start, end: x.end }; const note = cleanNote(x.note); if (note) rec.note = note; return rec; })
+      .sort((a, b) => a.start - b.start);
+    const running = s.running && ids.has(s.running.itemId) && Number.isFinite(s.running.startedAt) ? s.running : null;
+    return { items, sessions, running };
+  }
+  const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+  let state = load();
+  // edit：时间线里正在编辑 / 新建的记录表单 { id: 记录 id 或 'new', sd, st, ed, et, itemId, note }
+  const ui = { date: dayKey(Date.now()), edit: null, preset: '7d', from: '', to: '', gran: 'auto' };
+  const itemById = id => state.items.find(i => i.id === id);
+  // 进行中的计时也参与统计（截至当前时刻）
+  const allSessions = () => state.running
+    ? state.sessions.concat({ itemId: state.running.itemId, start: state.running.startedAt, end: Date.now() })
+    : state.sessions;
+
+  // ---------- DOM ----------
+  const itemList = $('#itemList'), newItem = $('#newItem'), timerCard = $('#timerCard'), timerName = $('#timerName'),
+    timerClock = $('#timerClock'), stopBtn = $('#stopBtn'), runningNote = $('#runningNote'), tlDate = $('#tlDate'), tlList = $('#tlList'),
+    tlTotal = $('#tlTotal'), addEntryBtn = $('#addEntryBtn'), kpis = $('#kpis'), tableWrap = $('#tableWrap'), lineTitle = $('#lineTitle'),
+    pieCanvas = $('#pieChart'), pieTotal = $('#pieTotal'), pieLegend = $('#pieLegend'), lineCanvas = $('#lineChart'),
+    homeView = $('#view-home'), statsView = $('#view-stats'), tip = $('#tip'), toastEl = $('#toast'), rangeSeg = $('#rangeSeg'),
+    fromDate = $('#fromDate'), toDate = $('#toDate'), granSel = $('#granSel'), customDaysWrap = $('#customDaysWrap'),
+    customDaysInput = $('#customDays'), importFile = $('#importFile');
+
+  // ---------- 业务操作 ----------
+  function pickColor() {
+    const used = new Set(state.items.map(i => i.color));
+    return PALETTE.find(c => !used.has(c)) || PALETTE[state.items.length % PALETTE.length];
+  }
+
+  function addItem(name) {
+    name = name.trim();
+    if (!name) return toast('请输入事项名称');
+    if (state.items.some(i => i.name === name)) return toast('该事项已存在');
+    state.items.push({ id: uid(), name, color: pickColor() });
+    save(); renderAll();
+    return true;
+  }
+
+  function startItem(id) {
+    if (!itemById(id)) return;
+    if (state.running) {
+      if (state.running.itemId === id) return toast('该事项正在计时中');
+      finishRunning(); // 切换事项：先结束当前事项
+    }
+    state.running = { itemId: id, startedAt: Date.now() };
+    save(); renderAll();
+  }
+
+  // 结束当前计时并写入一条记录（起止时间取整到分钟）；不足 1 分钟的不记录，返回 null
+  function finishRunning() {
+    const r = state.running;
+    if (!r) return null;
+    const start = roundMin(r.startedAt), end = roundMin(Date.now());
+    state.running = null;
+    if (end <= start) return toast(`「${itemById(r.itemId).name}」时长不足 1 分钟，未记录`);
+    const s = makeSession(r.itemId, start, end, cleanNote(r.note));
+    state.sessions.push(s);
+    state.sessions.sort((a, b) => a.start - b.start);
+    return s;
+  }
+
+  function stop() {
+    if (!state.running) return;
+    const s = finishRunning();
+    ui.date = dayKey(Date.now());
+    save(); renderAll();
+    if (s) toast(`已记录：${itemById(s.itemId).name} ${fmtDur(s.end - s.start)}`);
+  }
+
+  // 就地重命名：把事项名换成输入框，回车保存、Esc 取消，点到输入框以外或失焦时保存
+  let editing = null;        // 正在编辑的 { it, input }
+  let suppressClick = false; // 结束编辑后的那次点击不再当作“开始计时”
+  function beginRename(row) {
+    const it = itemById(row.dataset.id);
+    const input = document.createElement('input');
+    input.className = 'item-name'; input.maxLength = 30; input.value = it.name;
+    row.querySelector('.item-name').replaceWith(input);
+    row.classList.add('editing');
+    input.focus(); input.select();
+    editing = { it, input };
+    input.onkeydown = e => {
+      if (e.key === 'Enter') { e.preventDefault(); finishEditing(false); }
+      else if (e.key === 'Escape') { editing = null; input.onblur = null; renderItems(); }
+    };
+    // 窗口本身没有焦点时 blur 不可靠（切换窗口导致的失焦也不该结束编辑），只认 pointerdown
+    input.onblur = () => { if (document.hasFocus()) finishEditing(true); };
+  }
+
+  // pointer：这次结束编辑是否由鼠标引起（是的话随后的 click 要忽略）
+  function finishEditing(pointer) {
+    if (!editing) return;
+    const { it, input } = editing;
+    editing = null;
+    input.onblur = null;
+    if (pointer) { suppressClick = true; setTimeout(() => suppressClick = false, 300); }
+    commitRename(it, input.value);
+  }
+
+  function commitRename(it, value) {
+    const name = value.trim();
+    if (name && name !== it.name) {
+      if (state.items.some(i => i.name === name && i.id !== it.id)) toast('已有同名事项');
+      else { it.name = name; save(); renderAll(); return; }
+    }
+    renderItems();
+  }
+
+  // 部分内嵌浏览器不支持 confirm，此时视为确认
+  function ask(msg) {
+    try { return confirm(msg); } catch (e) { return true; }
+  }
+
+  function deleteItem(id) {
+    const it = itemById(id);
+    const n = state.sessions.filter(s => s.itemId === id).length;
+    let msg = `删除事项「${it.name}」？`;
+    if (n) msg += `\n将同时删除它的 ${n} 条记录。`;
+    if (state.running && state.running.itemId === id) msg += '\n该事项正在计时，将被中止。';
+    if (!ask(msg)) return;
+    state.items = state.items.filter(i => i.id !== id);
+    state.sessions = state.sessions.filter(s => s.itemId !== id);
+    if (state.running && state.running.itemId === id) state.running = null;
+    save(); renderAll();
+  }
+
+  function deleteSession(id) {
+    const s = state.sessions.find(x => x.id === id);
+    if (!s || !ask(`删除这条记录？\n${fmtDay(s.start)} ${fmtClock(s.start)} ${itemById(s.itemId).name} ${fmtDur(s.end - s.start)}`)) return;
+    state.sessions = state.sessions.filter(x => x.id !== id);
+    save(); renderAll();
+  }
+
+  // 打开时间线里的编辑表单：id 为已有记录的 id，'new' 表示新建
+  function openEdit(id) {
+    if (!state.items.length) return toast('请先添加事项');
+    let s;
+    if (id === 'new') {
+      const today = dayKey(Date.now()) === ui.date;
+      const start = today ? roundMin(Date.now()) : parseDay(ui.date).getTime() + 9 * 3600000;
+      const last = state.sessions[state.sessions.length - 1];
+      s = { start, end: start + 60 * MIN, itemId: last ? last.itemId : state.items[0].id };
+    } else {
+      s = state.sessions.find(x => x.id === id);
+      if (!s) return;
+    }
+    ui.edit = { id, sd: dayKey(s.start), st: fmtClock(s.start), ed: dayKey(s.end), et: fmtClock(s.end), itemId: s.itemId, note: s.note || '' };
+    renderTimeline();
+    const first = tlList.querySelector('#editForm [data-f="st"]');
+    if (first) first.focus();
+  }
+
+  function cancelEdit() {
+    ui.edit = null;
+    renderTimeline();
+  }
+
+  function saveEdit() {
+    const d = ui.edit;
+    if (!d) return;
+    if (!d.sd || !d.st || !d.ed || !d.et) return toast('请填写完整的开始和结束时间');
+    const start = parseDay(d.sd).getTime() + hmToMin(d.st) * MIN;
+    const end = parseDay(d.ed).getTime() + hmToMin(d.et) * MIN;
+    if (Number.isNaN(start) || Number.isNaN(end)) return toast('请填写完整的开始和结束时间');
+    if (end <= start) return toast('结束时间需要晚于开始时间');
+    if (!itemById(d.itemId)) return toast('请选择事项');
+    const note = cleanNote(d.note);
+    if (d.id === 'new') {
+      state.sessions.push(makeSession(d.itemId, start, end, note));
+      toast('已添加记录');
+    } else {
+      const s = state.sessions.find(x => x.id === d.id);
+      if (!s) { cancelEdit(); return; }
+      Object.assign(s, { itemId: d.itemId, start, end });
+      if (note) s.note = note; else delete s.note;
+      toast('已保存');
+    }
+    state.sessions.sort((a, b) => a.start - b.start);
+    ui.edit = null;
+    ui.date = dayKey(start); // 记录被改到别的日期时跟着跳过去
+    save(); renderAll();
+  }
+
+  // 合并导入的数据（事项按 id 或名称去重，记录按 id 去重）
+  function mergeData(data) {
+    if (!data || !Array.isArray(data.items) || !Array.isArray(data.sessions)) throw new Error('文件格式不正确');
+    const idMap = new Map();
+    let ni = 0, ns = 0;
+    for (const it of data.items) {
+      if (!it || typeof it.name !== 'string' || !it.name.trim()) continue;
+      const name = it.name.trim();
+      let target = state.items.find(x => (it.id && x.id === it.id) || x.name === name);
+      if (!target) {
+        target = { id: it.id && !state.items.some(x => x.id === it.id) ? it.id : uid(), name, color: PALETTE.includes(it.color) ? it.color : pickColor() };
+        state.items.push(target);
+        ni++;
+      }
+      if (it.id) idMap.set(it.id, target.id);
+    }
+    const existing = new Set(state.sessions.map(s => s.id));
+    for (const s of data.sessions) {
+      if (!s || !Number.isFinite(s.start) || !Number.isFinite(s.end) || s.end <= s.start) continue;
+      const itemId = idMap.get(s.itemId) || (state.items.some(x => x.id === s.itemId) ? s.itemId : null);
+      if (!itemId || (s.id && existing.has(s.id))) continue;
+      const id = s.id && !existing.has(s.id) ? s.id : uid();
+      existing.add(id);
+      state.sessions.push({ id, itemId, start: s.start, end: s.end, ...(cleanNote(s.note) ? { note: cleanNote(s.note) } : {}) });
+      ns++;
+    }
+    state.sessions.sort((a, b) => a.start - b.start);
+    const r = data.running;
+    if (!state.running && r && Number.isFinite(r.startedAt) && (idMap.get(r.itemId) || state.items.some(x => x.id === r.itemId))) {
+      state.running = { itemId: idMap.get(r.itemId) || r.itemId, startedAt: r.startedAt };
+    }
+    return { ni, ns };
+  }
+
+  // ---------- 统计计算 ----------
+  function getRange() {
+    const today = startOfDay(Date.now()), tomorrow = addDays(today, 1), now = new Date(today);
+    let from, to;
+    switch (ui.preset) {
+      case 'today': from = today; to = tomorrow; break;
+      case 'week': from = addDays(today, -((now.getDay() + 6) % 7)); to = Math.min(addDays(from, 7), tomorrow); break;
+      case 'month': from = new Date(now.getFullYear(), now.getMonth(), 1).getTime(); to = Math.min(new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime(), tomorrow); break;
+      case 'year': from = new Date(now.getFullYear(), 0, 1).getTime(); to = Math.min(new Date(now.getFullYear() + 1, 0, 1).getTime(), tomorrow); break;
+      case 'all': {
+        const ss = allSessions();
+        from = ss.length ? Math.min(...ss.map(s => startOfDay(s.start))) : addDays(today, -6);
+        to = Math.max(tomorrow, ...ss.map(s => addDays(s.end, 1)));
+        break;
+      }
+      default: { // 自定义日期范围（含起止两天；填反了自动交换）
+        let a = ui.from ? parseDay(ui.from).getTime() : addDays(today, -6);
+        let b = ui.to ? parseDay(ui.to).getTime() : today;
+        if (a > b) [a, b] = [b, a];
+        from = a; to = addDays(b, 1);
+      }
+    }
+    return { from, to };
+  }
+
+  // 截取落在 [from, to) 内的部分；跨天的记录会被拆到各自的日子里
+  function clippedSessions(from, to) {
+    return allSessions()
+      .map(s => ({ itemId: s.itemId, start: Math.max(s.start, from), end: Math.min(s.end, to) }))
+      .filter(s => s.end > s.start);
+  }
+
+  function itemTotals(ss) {
+    const m = new Map();
+    for (const s of ss) m.set(s.itemId, (m.get(s.itemId) || 0) + (s.end - s.start));
+    return m;
+  }
+
+  // 按粒度把 [from, to) 切成连续的时间桶
+  function buildBuckets(from, to, gran, n) {
+    const list = [];
+    const push = (start, end, label, title) => list.push({ start: Math.max(start, from), end: Math.min(end, to), label, title, total: 0, byItem: new Map() });
+    const clipTitle = (label, s, e) => s < from || e > to ? `${label}（${md(Math.max(s, from))} – ${md(addDays(Math.min(e, to), -1))}）` : label;
+    let idx;
+    if (gran === 'hour') {
+      for (let d = from; d < to; d = addDays(d, 1)) for (let h = 0; h < 24; h++) {
+        const s = new Date(d); s.setHours(h);
+        push(s.getTime(), s.getTime() + 3600000, `${pad2(h)}:00`, `${md(d)} ${pad2(h)}:00 – ${pad2(h + 1)}:00`);
+      }
+      idx = ts => dayDiff(from, ts) * 24 + new Date(ts).getHours();
+    } else if (gran === 'week') { // 周一为一周起点
+      const mon = addDays(from, -((new Date(from).getDay() + 6) % 7));
+      for (let s = mon; s < to; s = addDays(s, 7)) push(s, addDays(s, 7), md(s), rangeText(Math.max(s, from), Math.min(addDays(s, 7), to)));
+      idx = ts => Math.floor(dayDiff(mon, ts) / 7);
+    } else if (gran === 'month') {
+      const d0 = new Date(from);
+      for (let s = new Date(d0.getFullYear(), d0.getMonth(), 1); s.getTime() < to; s = new Date(s.getFullYear(), s.getMonth() + 1, 1)) {
+        const e = new Date(s.getFullYear(), s.getMonth() + 1, 1), label = `${s.getFullYear()}-${pad2(s.getMonth() + 1)}`;
+        push(s.getTime(), e.getTime(), label, clipTitle(label, s.getTime(), e.getTime()));
+      }
+      idx = ts => { const d = new Date(ts); return (d.getFullYear() - d0.getFullYear()) * 12 + d.getMonth() - d0.getMonth(); };
+    } else if (gran === 'year') {
+      const d0 = new Date(from);
+      for (let y = d0.getFullYear(); new Date(y, 0, 1).getTime() < to; y++) {
+        const s = new Date(y, 0, 1).getTime(), e = new Date(y + 1, 0, 1).getTime();
+        push(s, e, String(y), clipTitle(String(y), s, e));
+      }
+      idx = ts => new Date(ts).getFullYear() - d0.getFullYear();
+    } else { // 天 / 自定义（每 n 天）
+      const step = gran === 'custom' ? n : 1;
+      for (let s = from; s < to; s = addDays(s, step)) push(s, addDays(s, step), md(s), step === 1 ? fmtDay(s) : rangeText(s, Math.min(addDays(s, step), to)));
+      idx = ts => Math.floor(dayDiff(from, ts) / step);
+    }
+    return { list, idx };
+  }
+
+  function distribute(ss, bk) {
+    for (const s of ss) {
+      for (let i = bk.idx(s.start), j = bk.idx(s.end - 1); i <= j; i++) {
+        const b = bk.list[i];
+        const ov = Math.min(s.end, b.end) - Math.max(s.start, b.start);
+        if (ov <= 0) continue;
+        b.total += ov;
+        b.byItem.set(s.itemId, (b.byItem.get(s.itemId) || 0) + ov);
+      }
+    }
+  }
+
+  const GRAN_NAME = { hour: '小时', day: '天', week: '周', month: '月', year: '年' };
+  const autoGran = days => days <= 1 ? 'hour' : days <= 92 ? 'day' : days <= 730 ? 'week' : days <= 3650 ? 'month' : 'year';
+
+  function niceStep(x) {
+    if (!(x > 0)) return 1;
+    const mag = Math.pow(10, Math.floor(Math.log10(x))), norm = x / mag;
+    return (norm <= 1 ? 1 : norm <= 2 ? 2 : 5) * mag;
+  }
+  // 纵轴刻度：总时长不足 1 小时用分钟，否则用小时
+  function makeAxis(maxMs) {
+    const mins = maxMs / MIN;
+    if (mins > 0 && mins < 60) { const step = Math.max(5, niceStep(mins / 4)); return { unit: 'm', step, max: Math.ceil(mins / step - 1e-9) * step }; }
+    const hs = mins / 60, step = Math.max(0.5, niceStep(hs / 4));
+    return { unit: 'h', step, max: Math.max(step, Math.ceil(hs / step - 1e-9) * step) };
+  }
+
+  // ---------- 渲染 ----------
+  function renderAll() {
+    renderItems(); renderTimer(); renderTimeline(); renderStats();
+    $('#demoBtn').hidden = state.items.length > 0 || state.sessions.length > 0;
+  }
+
+  function renderItems() {
+    const today0 = startOfDay(Date.now());
+    const today = itemTotals(clippedSessions(today0, addDays(today0, 1)));
+    itemList.innerHTML = state.items.map(it => {
+      const active = state.running && state.running.itemId === it.id;
+      return `<div class="item${active ? ' active' : ''}" data-id="${it.id}" title="点击开始计时">
+        <span class="dot" style="background:${it.color}"></span>
+        <span class="item-name">${esc(it.name)}</span>
+        ${today.has(it.id) ? `<span class="item-today">今日 ${fmtDur(today.get(it.id))}</span>` : ''}
+        <button class="icon" data-action="edit" title="重命名">✎</button>
+        <button class="icon" data-action="del" title="删除事项">×</button>
+      </div>`;
+    }).join('') || '<div class="empty">还没有事项，在上方添加一个吧</div>';
+  }
+
+  function renderTimer() {
+    const r = state.running;
+    timerCard.classList.toggle('running', !!r);
+    stopBtn.disabled = !r;
+    timerName.textContent = r ? itemById(r.itemId).name : '未在计时 · 点击事项开始';
+    runningNote.hidden = !r;
+    runningNote.value = r ? (r.note || '') : '';
+    tick();
+  }
+
+  function tick() {
+    const r = state.running;
+    timerClock.textContent = r ? fmtElapsed(Date.now() - r.startedAt) : '00:00:00';
+    timerClock.classList.toggle('idle', !r);
+    const live = $('#liveDur');
+    if (live && r) live.textContent = fmtDur(Date.now() - r.startedAt);
+  }
+
+  function goDate(key) {
+    ui.date = key; ui.edit = null;
+    renderTimeline();
+  }
+  function shiftDate(n) { goDate(dayKey(addDays(parseDay(ui.date).getTime(), n))); }
+
+  const NOTE_ICON = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M3 2.5h7l3 3v8H3z"/><path d="M10 2.5v3h3"/></svg>';
+  const noteHtml = note => note ? `<span class="note" title="${esc(note)}">${NOTE_ICON}${esc(note)}</span>` : '';
+
+  function entryHtml(s, key) {
+    const it = itemById(s.itemId);
+    const tags = [];
+    if (dayKey(s.end - 1) !== dayKey(s.start)) tags.push(key === dayKey(s.start) ? '跨天' : '前一天开始');
+    return `<div class="entry" data-id="${s.id}">
+      <span class="time start">${fmtClock(s.start)}</span>
+      <span class="time end">${fmtClock(s.end)}</span>
+      <span class="bracket" style="--c:${it.color}"></span>
+      <span class="main"><span class="name" title="${esc(it.name)}">${esc(it.name)}</span><span class="dur">${fmtDur(s.end - s.start)}</span></span>
+      <span class="sub">${tags.map(t => `<span class="tag">${t}</span>`).join('')}${noteHtml(s.note)}</span>
+      <span class="tools"><button class="icon" data-action="edit" title="编辑这条记录">✎</button><button class="icon" data-action="del" title="删除这条记录">×</button></span>
+    </div>`;
+  }
+
+  function editFormHtml() {
+    const d = ui.edit;
+    return `<div class="entry editing"><form id="editForm" class="edit-form" autocomplete="off">
+      <label><span>开始</span><input type="date" data-f="sd" value="${d.sd}" required><input type="time" data-f="st" value="${d.st}" required></label>
+      <label><span>结束</span><input type="date" data-f="ed" value="${d.ed}" required><input type="time" data-f="et" value="${d.et}" required></label>
+      <label><span>事项</span><select data-f="itemId">${state.items.map(it => `<option value="${it.id}"${it.id === d.itemId ? ' selected' : ''}>${esc(it.name)}</option>`).join('')}</select></label>
+      <label class="note-field"><span>备注</span><input data-f="note" value="${esc(d.note)}" maxlength="100" placeholder="如：背单词30min"></label>
+      <span class="edit-actions"><button type="submit" class="primary small">保存</button><button type="button" class="small" data-action="cancel">取消</button></span>
+    </form></div>`;
+  }
+
+  function renderTimeline() {
+    const key = ui.date, from = parseDay(key).getTime(), to = addDays(from, 1);
+    // 正在编辑的记录已被删除时，关掉表单
+    if (ui.edit && ui.edit.id !== 'new' && !state.sessions.some(s => s.id === ui.edit.id)) ui.edit = null;
+    tlDate.textContent = fmtDay(from);
+    addEntryBtn.disabled = !state.items.length;
+    let html = '', total = 0;
+    const r = state.running;
+    if (r && (key === dayKey(r.startedAt) || key === dayKey(Date.now()))) {
+      const it = itemById(r.itemId);
+      html += `<div class="entry running">
+        <span class="time start">${fmtClock(roundMin(r.startedAt))}</span>
+        <span class="bracket open" style="--c:${it.color}"></span>
+        <span class="main"><span class="name">${esc(it.name)}</span><span class="dur" id="liveDur"></span></span>
+        <span class="sub"><span class="tag live">计时中</span>${noteHtml(cleanNote(r.note))}</span>
+      </div>`;
+    }
+    if (ui.edit && ui.edit.id === 'new') html += editFormHtml();
+    for (const s of state.sessions) {
+      if (s.start >= to || s.end <= from) continue;
+      total += Math.min(s.end, to) - Math.max(s.start, from); // 合计只算落在当天的那部分（跨天记录与统计口径一致）
+      html += ui.edit && ui.edit.id === s.id ? editFormHtml() : entryHtml(s, key);
+    }
+    tlList.innerHTML = html || '<div class="empty">这一天暂无记录</div>';
+    tlTotal.textContent = total ? `合计 ${fmtDur(total)}` : '';
+    tick();
+  }
+
+  let pieData = [], pieHover = -1, pieGeom = null;
+  let lineBk = null, lineHover = -1, lineGeom = null;
+
+  function renderStats() {
+    const { from, to } = getRange();
+    const days = Math.max(1, dayDiff(from, to));
+    const gran = ui.gran === 'auto' ? autoGran(days) : ui.gran;
+    const n = Math.max(1, Math.min(365, Math.floor(+customDaysInput.value) || 1));
+    const clipped = clippedSessions(from, to);
+    const totals = itemTotals(clipped);
+    pieData = state.items.filter(it => totals.has(it.id)).map(it => ({ item: it, ms: totals.get(it.id) })).sort((a, b) => b.ms - a.ms);
+    const totalMs = [...totals.values()].reduce((a, b) => a + b, 0);
+
+    lineBk = buildBuckets(from, to, gran, n);
+    distribute(clipped, lineBk);
+    const dayBk = buildBuckets(from, to, 'day');
+    distribute(clipped, dayBk);
+    const activeDays = dayBk.list.filter(b => b.total > 0);
+
+    lineTitle.textContent = `总时长趋势（按${gran === 'custom' ? `每 ${n} 天` : GRAN_NAME[gran]}）`;
+    lineHover = pieHover = -1; hideTip();
+    kpis.innerHTML = [
+      [fmtDur(totalMs), '总时长'],
+      [activeDays.length, '有记录天数'],
+      [activeDays.length ? fmtDur(totalMs / activeDays.length) : '0m', '日均时长'],
+      [pieData.length, '事项数'],
+    ].map(([v, l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+    pieTotal.innerHTML = `总计 <b>${fmtDur(totalMs)}</b>`;
+    // 饼图图例（HTML 列表，名字不会被挤掉）
+    pieLegend.innerHTML = pieData.map((d, i) => `<div class="row" data-i="${i}"><span class="dot" style="background:${d.item.color}"></span><span class="name" title="${esc(d.item.name)}">${esc(d.item.name)}</span><span class="val">${fmtDur(d.ms)} · ${pctText(d.ms, totalMs)}</span></div>`).join('');
+    renderTable(dayBk, activeDays);
+    drawPie(); drawLine();
+  }
+
+  function renderTable(dayBk, activeDays) {
+    if (!activeDays.length) { tableWrap.innerHTML = '<div class="empty">所选范围内暂无记录</div>'; return; }
+    const cols = pieData;
+    let html = '<table><thead><tr><th>日期</th>' + cols.map(c => `<th><span class="dot" style="background:${c.item.color}"></span>${esc(c.item.name)}</th>`).join('') + '<th>总计</th></tr></thead><tbody>';
+    for (const b of [...activeDays].reverse()) {
+      html += `<tr><td>${fmtDay(b.start)}</td>` + cols.map(c => { const ms = b.byItem.get(c.item.id) || 0; return ms ? `<td>${fmtDur(ms)}</td>` : '<td class="zero">–</td>'; }).join('') + `<td><b>${fmtDur(b.total)}</b></td></tr>`;
+    }
+    html += `<tr class="total"><td>合计（${activeDays.length} 天）</td>` + cols.map(c => `<td>${fmtDur(c.ms)}</td>`).join('') + `<td>${fmtDur(cols.reduce((a, c) => a + c.ms, 0))}</td></tr></tbody></table>`;
+    tableWrap.innerHTML = html;
+  }
+
+  // ---------- 画布图表 ----------
+  function setupCanvas(canvas) {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return null;
+    const dpr = window.devicePixelRatio || 1;
+    const W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+
+  function truncate(ctx, text, maxW) {
+    if (ctx.measureText(text).width <= maxW) return text;
+    let t = text;
+    while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+    return t + '…';
+  }
+
+  const pctText = (ms, total) => { const p = total ? ms / total * 100 : 0; return `${p >= 10 ? Math.round(p) : p.toFixed(1)}%`; };
+
+  function showTip(html, x, y) {
+    tip.innerHTML = html; tip.style.display = 'block';
+    const r = tip.getBoundingClientRect();
+    let left = x + 14, top = y + 14;
+    if (left + r.width > innerWidth - 8) left = x - r.width - 14;
+    if (top + r.height > innerHeight - 8) top = y - r.height - 14;
+    tip.style.left = left + 'px'; tip.style.top = top + 'px';
+  }
+  const hideTip = () => { tip.style.display = 'none'; };
+
+  // 饼图：各事项占比；每个扇区用一条细引导线标出“事项 时长”，总计显示在图表下方（图例联动高亮）
+  function drawPie() {
+    const c = setupCanvas(pieCanvas); if (!c) return;
+    const { ctx, w, h } = c;
+    const data = pieData;
+    const total = data.reduce((a, d) => a + d.ms, 0);
+    const labeled = data.length > 0 && w >= 400; // 画布够宽才画引导线标签（窄屏看下方的图例）
+    const pad = labeled ? Math.min(160, w * 0.3) : 10; // 两侧留给标签的宽度
+    const cx = w / 2, cy = h / 2;
+    const R = labeled ? Math.min(h / 2 - 28, (w - 2 * pad) / 2) : Math.min(h / 2 - 14, w / 2 - 14);
+    pieGeom = { cx, cy, R, total, slices: data.map(() => ({})) };
+    ctx.textBaseline = 'middle';
+    if (!data.length) {
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fillStyle = '#e9edf3'; ctx.fill();
+      ctx.fillStyle = COLORS.muted; ctx.textAlign = 'center'; ctx.font = FONT(13);
+      ctx.fillText('暂无数据', cx, cy);
+      return;
+    }
+    let a = -Math.PI / 2;
+    data.forEach((d, i) => {
+      const ang = d.ms / total * Math.PI * 2;
+      const mid = data.length === 1 ? 0 : a + ang / 2; // 只有一个事项时标签放右侧
+      const off = i === pieHover ? 6 : 0;
+      pieGeom.slices[i] = { a0: a, a1: a + ang, mid };
+      ctx.save();
+      ctx.translate(Math.cos(mid) * off, Math.sin(mid) * off);
+      ctx.beginPath();
+      if (data.length === 1) ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      else { ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a, a + ang); ctx.closePath(); }
+      if (i === pieHover) { ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 10; }
+      ctx.fillStyle = d.item.color; ctx.fill();
+      ctx.shadowBlur = 0; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+      ctx.restore();
+      a += ang;
+    });
+    if (labeled) drawPieLabels(ctx, w, h, cx, cy, R);
+  }
+
+  // 引导线标签：扇区外缘 → 沿半径外伸 → 接到文字；同一侧的标签上下推开避免重叠
+  function drawPieLabels(ctx, w, h, cx, cy, R) {
+    const lh = 19, bottom = h - 10;
+    const maxN = Math.floor((h - 20) / lh); // 每侧最多能放下的标签数
+    // 事项很少时全部标出；事项很多时占比不足 1% 的不标（见图例），免得小扇区挤成一团
+    const cand = pieData.map((d, i) => ({ d, i, mid: pieGeom.slices[i].mid })).filter(x => pieData.length <= 6 || x.d.ms / pieGeom.total >= 0.01);
+    ctx.font = FONT(12); ctx.textAlign = 'left';
+    for (const side of [1, -1]) {
+      let list = cand.filter(x => (Math.cos(x.mid) >= 0) === (side > 0));
+      if (list.length > maxN) list = list.slice().sort((p, q) => q.d.ms - p.d.ms).slice(0, maxN); // 实在放不下就舍弃最小的
+      list.sort((p, q) => Math.sin(p.mid) - Math.sin(q.mid));
+      list.forEach(x => { x.y = cy + (R + 16) * Math.sin(x.mid); });
+      for (let k = 1; k < list.length; k++) if (list[k].y < list[k - 1].y + lh) list[k].y = list[k - 1].y + lh; // 依次往下推
+      const last = list.length - 1;
+      if (last >= 0 && list[last].y > bottom) { // 超出底部的话再从底部往上推回
+        list[last].y = bottom;
+        for (let k = last - 1; k >= 0; k--) if (list[k].y > list[k + 1].y - lh) list[k].y = list[k + 1].y - lh;
+      }
+      for (const x of list) {
+        const on = x.i === pieHover, cos = Math.cos(x.mid), sin = Math.sin(x.mid);
+        const r1 = R + (on ? 6 : 0), r2 = r1 + 12;
+        const x2 = cx + r2 * cos, y2 = cy + r2 * sin;   // 引导线拐点
+        const x3 = x2 + side * 12, tx = x3 + side * 5;  // 文字起点
+        ctx.strokeStyle = x.d.item.color; ctx.lineWidth = on ? 1.5 : 1; ctx.globalAlpha = on ? 1 : .75;
+        ctx.beginPath(); ctx.moveTo(cx + r1 * cos, cy + r1 * sin); ctx.lineTo(x2, y2);
+        ctx.bezierCurveTo(x2 + side * 8, y2, x3 - side * 8, x.y, x3, x.y); ctx.stroke();
+        ctx.globalAlpha = 1;
+        // 文字：事项名 + 时长（放不下时截断事项名，完整名称见图例）
+        const val = fmtDur(x.d.ms), vw = ctx.measureText(val).width;
+        const avail = (side > 0 ? w - tx : tx) - 4;
+        const name = truncate(ctx, x.d.item.name, avail - vw - 5), nw = ctx.measureText(name).width;
+        const sx = side > 0 ? tx : tx - nw - 5 - vw;
+        ctx.fillStyle = COLORS.text; ctx.fillText(name, sx, x.y);
+        ctx.fillStyle = COLORS.muted; ctx.fillText(val, sx + nw + 5, x.y);
+      }
+    }
+  }
+
+  // 高亮第 i 个扇区（-1 表示都不高亮），并同步图例行
+  function setPieHover(i) {
+    if (i === pieHover) return;
+    pieHover = i; drawPie();
+    pieLegend.querySelectorAll('.row').forEach(row => row.classList.toggle('on', +row.dataset.i === i));
+  }
+
+  // 折线图：横轴为时间桶，纵轴为总时长
+  function drawLine() {
+    const c = setupCanvas(lineCanvas); if (!c) return;
+    const { ctx, w, h } = c;
+    const B = lineBk ? lineBk.list : [], n = B.length;
+    ctx.font = FONT(11); ctx.fillStyle = COLORS.muted; ctx.textBaseline = 'middle';
+    if (!n) { lineGeom = null; ctx.textAlign = 'center'; ctx.font = FONT(13); ctx.fillText('暂无数据', w / 2, h / 2); return; }
+    const padL = 46, padR = 14, padT = 14, padB = 34;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const { step, unit, max } = makeAxis(B.reduce((m, b) => Math.max(m, b.total), 0));
+    const maxMs = (unit === 'h' ? max * 60 : max) * MIN;
+    const xOf = i => padL + (i + 0.5) * plotW / n;
+    const yOf = ms => padT + plotH - ms / maxMs * plotH;
+    lineGeom = { padL, plotW, n, xOf, yOf };
+    // 网格与纵轴
+    for (let k = 0; k * step <= max + 1e-9; k++) {
+      const v = k * step, y = yOf((unit === 'h' ? v * 60 : v) * MIN);
+      ctx.strokeStyle = k ? COLORS.grid : COLORS.axis; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      ctx.fillStyle = COLORS.muted; ctx.textAlign = 'right'; ctx.fillText(`${+v.toFixed(2)}${unit}`, padL - 8, y);
+    }
+    // 横轴标签（空间不够时自动稀疏）
+    const every = Math.max(1, Math.ceil(n * 40 / plotW));
+    ctx.textAlign = 'center';
+    for (let i = 0; i < n; i += every) ctx.fillText(B[i].label, xOf(i), h - padB + 18);
+    // 面积与折线
+    ctx.beginPath();
+    B.forEach((b, i) => { const x = xOf(i), y = yOf(b.total); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.strokeStyle = COLORS.primary; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.lineTo(xOf(n - 1), yOf(0)); ctx.lineTo(xOf(0), yOf(0)); ctx.closePath();
+    const g = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+    g.addColorStop(0, 'rgba(79,142,247,.22)'); g.addColorStop(1, 'rgba(79,142,247,0)');
+    ctx.fillStyle = g; ctx.fill();
+    // 数据点（点太密时不画）
+    if (n <= 60) B.forEach((b, i) => {
+      ctx.beginPath(); ctx.arc(xOf(i), yOf(b.total), 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = COLORS.primary; ctx.lineWidth = 1.5; ctx.stroke();
+    });
+    // 悬浮高亮
+    if (lineHover >= 0 && lineHover < n) {
+      const x = xOf(lineHover), y = yOf(B[lineHover].total);
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = COLORS.axis; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fillStyle = COLORS.primary; ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    }
+  }
+
+  // ---------- 导入 / 导出 ----------
+  function download(filename, text, type) {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportJson() {
+    const data = { app: 'time-tracker', version: 1, exportedAt: new Date().toISOString(), items: state.items, sessions: state.sessions, running: state.running };
+    download(`时长记录-${dayKey(Date.now())}.json`, JSON.stringify(data, null, 2), 'application/json');
+  }
+
+  function exportCsv() {
+    const rows = [['日期', '开始时间', '结束时间', '事项', '时长(分钟)', '备注'],
+      ...state.sessions.map(s => [dayKey(s.start), fmtClock(s.start), fmtClock(s.end), itemById(s.itemId).name, Math.round((s.end - s.start) / MIN), s.note || ''])];
+    const cell = v => /[",\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v;
+    download(`时长记录-${dayKey(Date.now())}.csv`, '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n'), 'text/csv');
+  }
+
+  function loadDemo() {
+    if ((state.items.length || state.sessions.length) && !ask('当前已有数据，示例数据将追加进去，是否继续？')) return;
+    let seed = 7;
+    const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    const items = ['英语', '算法练习', '读书', '《算法导论》精读'].map((name, i) => ({ id: 'demo-' + i, name, color: PALETTE[i] }));
+    const sessions = [], now = Date.now();
+    for (let d = 30; d >= 0; d--) { // 最近 30 天，部分日子休息
+      if (d !== 0 && rnd() < 0.2) continue;
+      const base = addDays(startOfDay(now), -d);
+      let t = (d === 0 ? 6 * 60 : 8 * 60) + Math.floor(rnd() * 100); // 当天第一件事的分钟数
+      const count = 1 + Math.floor(rnd() * 3);
+      for (let k = 0; k < count; k++) {
+        const it = items[Math.floor(rnd() * items.length)], len = 25 + Math.floor(rnd() * 95);
+        const start = base + t * MIN, end = start + len * MIN;
+        if (start + 5 * MIN > now) break; // 今天只生成到当前时刻
+        sessions.push({ id: uid(), itemId: it.id, start, end: Math.min(end, Math.floor(now / MIN) * MIN) });
+        t += len + 20 + Math.floor(rnd() * 150);
+      }
+    }
+    mergeData({ items, sessions });
+    save(); renderAll();
+    toast('已载入示例数据');
+  }
+
+  // ---------- 提示 ----------
+  let toastTimer;
+  function toast(msg) {
+    toastEl.textContent = msg; toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  // ---------- 页面切换（侧边栏：主页 / 统计看板） ----------
+  function route() {
+    const view = location.hash === '#/stats' ? 'stats' : 'home';
+    homeView.hidden = view !== 'home';
+    statsView.hidden = view !== 'stats';
+    document.querySelectorAll('.nav-item').forEach(a => a.classList.toggle('on', a.dataset.view === view));
+    hideTip();
+    if (view === 'stats') renderStats(); // 隐藏时画布没有尺寸，显示出来再画
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- 事件 ----------
+  $('#addBtn').onclick = () => { if (addItem(newItem.value)) newItem.value = ''; newItem.focus(); };
+  newItem.onkeydown = e => { if (e.key === 'Enter') $('#addBtn').click(); };
+  stopBtn.onclick = stop;
+  runningNote.oninput = () => { if (state.running) { state.running.note = runningNote.value; save(); } };
+  runningNote.onchange = () => { if (state.running) renderTimeline(); };
+
+  itemList.onclick = e => {
+    if (suppressClick || e.target.tagName === 'INPUT') return;
+    const row = e.target.closest('.item');
+    if (!row) return;
+    const btn = e.target.closest('button');
+    if (!btn) return startItem(row.dataset.id);
+    btn.dataset.action === 'del' ? deleteItem(row.dataset.id) : beginRename(row);
+  };
+  // 页面没有窗口焦点时（如某些内嵌浏览器）不会触发 blur，用 pointerdown 兜底：点到输入框以外即保存
+  document.addEventListener('pointerdown', e => { if (editing && e.target !== editing.input) finishEditing(true); });
+  // 被抑制的那次 click 冒泡到这里就解除抑制（定时器只是兜底）
+  document.addEventListener('click', () => { suppressClick = false; });
+
+  tlList.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    const row = btn.closest('.entry');
+    if (btn.dataset.action === 'del') deleteSession(row.dataset.id);
+    else if (btn.dataset.action === 'edit') openEdit(row.dataset.id);
+    else if (btn.dataset.action === 'cancel') cancelEdit();
+  });
+  tlList.addEventListener('input', e => { const f = e.target.dataset.f; if (ui.edit && f) ui.edit[f] = e.target.value; }); // 表单内容存进草稿，重绘不丢
+  tlList.addEventListener('submit', e => { if (e.target.id === 'editForm') { e.preventDefault(); saveEdit(); } });
+  tlList.addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.closest('#editForm')) cancelEdit(); });
+  addEntryBtn.onclick = () => openEdit('new');
+  $('#prevDay').onclick = () => shiftDate(-1);
+  $('#nextDay').onclick = () => shiftDate(1);
+  $('#todayBtn').onclick = () => goDate(dayKey(Date.now()));
+  window.addEventListener('hashchange', route);
+
+  function syncRangeControls() {
+    rangeSeg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.preset === ui.preset));
+    const { from, to } = getRange();
+    fromDate.value = dayKey(from); toDate.value = dayKey(addDays(to, -1));
+  }
+  rangeSeg.onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    ui.preset = b.dataset.preset; syncRangeControls(); renderStats();
+  };
+  const onCustomRange = () => {
+    ui.preset = 'custom'; ui.from = fromDate.value; ui.to = toDate.value;
+    syncRangeControls(); renderStats();
+  };
+  fromDate.onchange = toDate.onchange = onCustomRange;
+  granSel.onchange = () => { ui.gran = granSel.value; customDaysWrap.hidden = ui.gran !== 'custom'; renderStats(); };
+  customDaysInput.onchange = () => renderStats();
+
+  $('#demoBtn').onclick = loadDemo;
+  $('#exportBtn').onclick = exportJson;
+  $('#csvBtn').onclick = exportCsv;
+  $('#importBtn').onclick = () => importFile.click();
+  importFile.onchange = () => {
+    const f = importFile.files[0];
+    importFile.value = '';
+    if (!f) return;
+    f.text().then(text => {
+      try {
+        const { ni, ns } = mergeData(JSON.parse(text));
+        save(); renderAll();
+        toast(`导入成功：新增 ${ni} 个事项、${ns} 条记录`);
+      } catch (err) { alert('导入失败：' + err.message); }
+    });
+  };
+
+  const pieTip = (d, x, y) => showTip(`<b>${esc(d.item.name)}</b><br>${fmtDur(d.ms)} · ${pctText(d.ms, pieGeom.total)}`, x, y);
+  pieCanvas.addEventListener('mousemove', e => {
+    if (!pieGeom || !pieGeom.slices.length) return;
+    const rect = pieCanvas.getBoundingClientRect();
+    const dx = e.clientX - rect.left - pieGeom.cx, dy = e.clientY - rect.top - pieGeom.cy;
+    let i = -1;
+    if (Math.hypot(dx, dy) <= pieGeom.R + 6) {
+      let a = Math.atan2(dy, dx);
+      if (a < -Math.PI / 2) a += Math.PI * 2; // 扇区从 12 点方向顺时针排列
+      i = pieGeom.slices.findIndex(s => a >= s.a0 && a < s.a1);
+    }
+    pieCanvas.style.cursor = i >= 0 ? 'pointer' : 'default';
+    setPieHover(i);
+    if (i >= 0) pieTip(pieData[i], e.clientX, e.clientY); else hideTip();
+  });
+  pieCanvas.addEventListener('mouseleave', () => { setPieHover(-1); hideTip(); });
+  pieLegend.addEventListener('mouseover', e => {
+    const row = e.target.closest('.row');
+    if (row) { setPieHover(+row.dataset.i); pieTip(pieData[+row.dataset.i], e.clientX, e.clientY); }
+  });
+  pieLegend.addEventListener('mouseleave', () => { setPieHover(-1); hideTip(); });
+
+  lineCanvas.addEventListener('mousemove', e => {
+    if (!lineGeom) return;
+    const { padL, plotW, n } = lineGeom;
+    const x = e.clientX - lineCanvas.getBoundingClientRect().left;
+    const i = Math.max(0, Math.min(n - 1, Math.floor((x - padL) / (plotW / n))));
+    if (i !== lineHover) { lineHover = i; drawLine(); }
+    const b = lineBk.list[i];
+    const parts = [...b.byItem].map(([id, ms]) => ({ it: itemById(id), ms })).filter(p => p.it).sort((p, q) => q.ms - p.ms);
+    showTip(`<b>${esc(b.title)}</b><br>总时长 <b>${fmtDur(b.total)}</b>`
+      + parts.slice(0, 6).map(p => `<br><span style="color:${p.it.color}">●</span> ${esc(p.it.name)} ${fmtDur(p.ms)}`).join('')
+      + (parts.length > 6 ? `<br>… 共 ${parts.length} 个事项` : ''), e.clientX, e.clientY);
+  });
+  lineCanvas.addEventListener('mouseleave', () => { lineHover = -1; drawLine(); hideTip(); });
+
+  // ---------- 启动 ----------
+  syncRangeControls();
+  renderAll();
+  route();
+  setInterval(tick, 500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); renderStats(); } });
+  const ro = new ResizeObserver(() => { drawPie(); drawLine(); });
+  document.querySelectorAll('.chart-box').forEach(el => ro.observe(el));
+})();
+</script>
+</body>
+</html>
