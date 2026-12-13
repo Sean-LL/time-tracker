@@ -1,0 +1,14 @@
+# ZCode 本地会话/计划文件
+.zcode/
+
+# 编辑器与系统文件
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+.DS_Store
+
+# 本地临时/备份
+*.bak
+*.tmp
+*.log

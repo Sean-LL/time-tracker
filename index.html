@@ -90,7 +90,12 @@ button.icon:hover { background: transparent; border: 0; color: var(--danger); }
 .tl-title { margin: 0 6px 0 0; }
 .tl-tools { display: flex; align-items: center; gap: 10px; }
 .tl-date { font-weight: 600; min-width: 150px; text-align: center; font-variant-numeric: tabular-nums; }
-.tl-list { display: flex; flex-direction: column; gap: 2px; }
+/* 贯穿整条时间线的竖线：--tl-x 是连接列的中线（行左内边距 10 + 时间列 44 + 列间距 8 + 连接列的一半 9） */
+.tl-list { --line: #c5ccd9; --tl-x: calc(10px + 44px + 8px + 9px); position: relative; display: flex; flex-direction: column; gap: 2px; }
+/* 画在各行之上（而不是列表背景上）：悬停 / 计时中的行底色不透明，画在背景上会被盖住 */
+.tl-list::before { content: ''; position: absolute; left: calc(var(--tl-x) - 1px); top: 0; bottom: 0; width: 2px; background: var(--line); pointer-events: none; }
+/* 没有记录的日期：竖线照常显示，提示文字挨着竖线放（和记录的内容列对齐） */
+.tl-list .empty { padding-left: calc(var(--tl-x) + 17px); text-align: left; }
 .entry { display: grid; grid-template-columns: 44px 18px minmax(0, 1fr) auto; column-gap: 8px; align-items: center; padding: 6px 10px; border-radius: 8px; }
 .entry:hover { background: var(--soft); }
 .entry.running { background: var(--primary-soft); }
@@ -98,18 +103,9 @@ button.icon:hover { background: transparent; border: 0; color: var(--danger); }
 .entry .time { grid-column: 1; line-height: 22px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .entry .start { grid-row: 1; }
 .entry .end { grid-row: 2; }
-/* 连接线：把两个时间连到事项上（圆点为事项颜色） */
-.entry .bracket { --line: #c5ccd9; grid-column: 2; grid-row: 1 / span 2; align-self: stretch; justify-self: start; width: 18px;
-  background:
-    radial-gradient(circle, var(--c) 0 4px, transparent 4.5px) 8px 7px / 8px 8px no-repeat,
-    linear-gradient(var(--line), var(--line)) 0 10px / 8px 2px no-repeat,
-    linear-gradient(var(--line), var(--line)) 0 calc(100% - 10px) / 8px 2px no-repeat,
-    linear-gradient(var(--line), var(--line)) 0 11px / 2px calc(100% - 22px) no-repeat; }
-.entry .bracket.open {
-  background:
-    radial-gradient(circle, var(--c) 0 4px, transparent 4.5px) 8px 7px / 8px 8px no-repeat,
-    linear-gradient(var(--line), var(--line)) 0 10px / 8px 2px no-repeat,
-    linear-gradient(var(--line), transparent) 0 11px / 2px calc(100% - 16px) no-repeat; }
+/* 彩色线段：盖在竖线上、比竖线粗，占满两行文字（开始时间在上端、结束时间在下端）；position 是为了画在竖线之上 */
+.entry .bar { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; justify-self: center; width: 4px; border-radius: 2px; background: var(--c); position: relative; }
+.entry.running .bar { background: linear-gradient(var(--c), transparent); } /* 计时中：下端渐隐，还没结束 */
 /* 事项名 + 时长挨在一起放在同一格：名称按实际宽度显示（过长才截断），时长紧跟其后 */
 .entry .main { grid-column: 3; grid-row: 1; display: flex; align-items: center; gap: 14px; min-width: 0; line-height: 22px; }
 .entry .name { flex: 0 1 auto; min-width: 0; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -121,17 +117,19 @@ button.icon:hover { background: transparent; border: 0; color: var(--danger); }
 .tag.live { background: var(--primary); border-color: var(--primary); color: #fff; }
 .entry .tools { grid-column: 4; grid-row: 1 / span 2; display: flex; white-space: nowrap; }
 .entry button.icon { font-size: 16px; }
-/* 编辑 / 新建记录的表单 */
-.entry.editing { display: block; padding: 10px; background: var(--soft); box-shadow: inset 0 0 0 1px var(--primary); }
-.edit-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.edit-form label { display: flex; align-items: center; gap: 6px; }
-.edit-form label > span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+/* 编辑 / 新建记录的弹窗：压在页面之上、提示条之下；卡片靠 margin: auto 居中，高度超出时可以滚动 */
+.modal { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9; display: flex; overflow-y: auto; padding: 16px; background: rgba(20, 30, 50, .45); }
+.modal-card { margin: auto; width: min(600px, 100%); box-shadow: 0 12px 32px rgba(20, 30, 50, .22); }
+/* 表单：两列（开始｜结束、事项｜备注），操作按钮独占一行靠右；窄屏排成一列 */
+.edit-form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 16px; align-items: center; }
+.edit-form label { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.edit-form label > span { flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .edit-form input, .edit-form select { padding: 4px 8px; font-size: 13px; }
 .edit-form input[type=date] { width: 132px; }
 .edit-form input[type=time] { width: 96px; }
-.edit-form .note-field { flex: 1 1 240px; }
 .edit-form .note-field input { flex: 1; min-width: 0; }
-.edit-actions { display: flex; gap: 6px; margin-left: auto; }
+.edit-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+@media (max-width: 640px) { .modal { padding: 10px; } .edit-form { grid-template-columns: minmax(0, 1fr); } }
 
 /* 统计 */
 .stats-controls { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 12px; }
@@ -300,6 +298,13 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
 </div>
 <div id="tip"></div>
 <div id="toast"></div>
+<!-- 时间线：编辑 / 新建记录的弹窗，表单内容由脚本填入 -->
+<div class="modal" id="editModal" hidden>
+  <div class="card modal-card" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+    <h2 id="editTitle">编辑记录</h2>
+    <form id="editForm" class="edit-form" autocomplete="off"></form>
+  </div>
+</div>
 
 <script>
 (() => {
@@ -352,7 +357,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   }
   const save = () => localStorage.setItem(KEY, JSON.stringify(state));
   let state = load();
-  // edit：时间线里正在编辑 / 新建的记录表单 { id: 记录 id 或 'new', sd, st, ed, et, itemId, note }
+  // edit：时间线里正在编辑 / 新建记录的弹窗草稿 { id: 记录 id 或 'new', sd, st, ed, et, itemId, note }
   const ui = { date: dayKey(Date.now()), edit: null, preset: '7d', from: '', to: '', gran: 'auto' };
   const itemById = id => state.items.find(i => i.id === id);
   // 进行中的计时也参与统计（截至当前时刻）
@@ -367,7 +372,8 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     pieCanvas = $('#pieChart'), pieTotal = $('#pieTotal'), pieLegend = $('#pieLegend'), lineCanvas = $('#lineChart'),
     homeView = $('#view-home'), statsView = $('#view-stats'), tip = $('#tip'), toastEl = $('#toast'), rangeSeg = $('#rangeSeg'),
     fromDate = $('#fromDate'), toDate = $('#toDate'), granSel = $('#granSel'), customDaysWrap = $('#customDaysWrap'),
-    customDaysInput = $('#customDays'), importFile = $('#importFile');
+    customDaysInput = $('#customDays'), importFile = $('#importFile'), editModal = $('#editModal'), editForm = $('#editForm'),
+    editTitle = $('#editTitle');
 
   // ---------- 业务操作 ----------
   function pickColor() {
@@ -478,7 +484,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     save(); renderAll();
   }
 
-  // 打开时间线里的编辑表单：id 为已有记录的 id，'new' 表示新建
+  // 打开编辑 / 新建记录的弹窗：id 为已有记录的 id，'new' 表示新建
   function openEdit(id) {
     if (!state.items.length) return toast('请先添加事项');
     let s;
@@ -492,14 +498,13 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
       if (!s) return;
     }
     ui.edit = { id, sd: dayKey(s.start), st: fmtClock(s.start), ed: dayKey(s.end), et: fmtClock(s.end), itemId: s.itemId, note: s.note || '' };
-    renderTimeline();
-    const first = tlList.querySelector('#editForm [data-f="st"]');
-    if (first) first.focus();
+    renderEditForm();
   }
 
   function cancelEdit() {
     ui.edit = null;
-    renderTimeline();
+    if (editModal.contains(document.activeElement)) document.activeElement.blur(); // 焦点还留在表单里的话先移走
+    editModal.hidden = true;
   }
 
   function saveEdit() {
@@ -523,7 +528,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
       toast('已保存');
     }
     state.sessions.sort((a, b) => a.start - b.start);
-    ui.edit = null;
+    cancelEdit();
     ui.date = dayKey(start); // 记录被改到别的日期时跟着跳过去
     save(); renderAll();
   }
@@ -706,7 +711,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   }
 
   function goDate(key) {
-    ui.date = key; ui.edit = null;
+    ui.date = key; cancelEdit(); // 换日期时关掉编辑弹窗
     renderTimeline();
   }
   function shiftDate(n) { goDate(dayKey(addDays(parseDay(ui.date).getTime(), n))); }
@@ -721,28 +726,31 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     return `<div class="entry" data-id="${s.id}">
       <span class="time start">${fmtClock(s.start)}</span>
       <span class="time end">${fmtClock(s.end)}</span>
-      <span class="bracket" style="--c:${it.color}"></span>
+      <span class="bar" style="--c:${it.color}"></span>
       <span class="main"><span class="name" title="${esc(it.name)}">${esc(it.name)}</span><span class="dur">${fmtDur(s.end - s.start)}</span></span>
       <span class="sub">${tags.map(t => `<span class="tag">${t}</span>`).join('')}${noteHtml(s.note)}</span>
       <span class="tools"><button class="icon" data-action="edit" title="编辑这条记录">✎</button><button class="icon" data-action="del" title="删除这条记录">×</button></span>
     </div>`;
   }
 
-  function editFormHtml() {
+  // 编辑弹窗：按 ui.edit 草稿填好表单并显示，焦点落在开始时间上
+  function renderEditForm() {
     const d = ui.edit;
-    return `<div class="entry editing"><form id="editForm" class="edit-form" autocomplete="off">
+    editTitle.textContent = d.id === 'new' ? '添加记录' : '编辑记录';
+    editForm.innerHTML = `
       <label><span>开始</span><input type="date" data-f="sd" value="${d.sd}" required><input type="time" data-f="st" value="${d.st}" required></label>
       <label><span>结束</span><input type="date" data-f="ed" value="${d.ed}" required><input type="time" data-f="et" value="${d.et}" required></label>
       <label><span>事项</span><select data-f="itemId">${state.items.map(it => `<option value="${it.id}"${it.id === d.itemId ? ' selected' : ''}>${esc(it.name)}</option>`).join('')}</select></label>
       <label class="note-field"><span>备注</span><input data-f="note" value="${esc(d.note)}" maxlength="100" placeholder="如：背单词30min"></label>
-      <span class="edit-actions"><button type="submit" class="primary small">保存</button><button type="button" class="small" data-action="cancel">取消</button></span>
-    </form></div>`;
+      <span class="edit-actions"><button type="button" data-action="cancel">取消</button><button type="submit" class="primary">保存</button></span>`;
+    editModal.hidden = false;
+    editForm.querySelector('[data-f="st"]').focus();
   }
 
   function renderTimeline() {
     const key = ui.date, from = parseDay(key).getTime(), to = addDays(from, 1);
-    // 正在编辑的记录已被删除时，关掉表单
-    if (ui.edit && ui.edit.id !== 'new' && !state.sessions.some(s => s.id === ui.edit.id)) ui.edit = null;
+    // 正在编辑的记录已被删除时，关掉弹窗
+    if (ui.edit && ui.edit.id !== 'new' && !state.sessions.some(s => s.id === ui.edit.id)) cancelEdit();
     tlDate.textContent = fmtDay(from);
     addEntryBtn.disabled = !state.items.length;
     let html = '', total = 0;
@@ -751,16 +759,15 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
       const it = itemById(r.itemId);
       html += `<div class="entry running">
         <span class="time start">${fmtClock(roundMin(r.startedAt))}</span>
-        <span class="bracket open" style="--c:${it.color}"></span>
+        <span class="bar" style="--c:${it.color}"></span>
         <span class="main"><span class="name">${esc(it.name)}</span><span class="dur" id="liveDur"></span></span>
         <span class="sub"><span class="tag live">计时中</span>${noteHtml(cleanNote(r.note))}</span>
       </div>`;
     }
-    if (ui.edit && ui.edit.id === 'new') html += editFormHtml();
     for (const s of state.sessions) {
       if (s.start >= to || s.end <= from) continue;
       total += Math.min(s.end, to) - Math.max(s.start, from); // 合计只算落在当天的那部分（跨天记录与统计口径一致）
-      html += ui.edit && ui.edit.id === s.id ? editFormHtml() : entryHtml(s, key);
+      html += entryHtml(s, key);
     }
     tlList.innerHTML = html || '<div class="empty">这一天暂无记录</div>';
     tlTotal.textContent = total ? `合计 ${fmtDur(total)}` : '';
@@ -1064,11 +1071,18 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     const row = btn.closest('.entry');
     if (btn.dataset.action === 'del') deleteSession(row.dataset.id);
     else if (btn.dataset.action === 'edit') openEdit(row.dataset.id);
-    else if (btn.dataset.action === 'cancel') cancelEdit();
   });
-  tlList.addEventListener('input', e => { const f = e.target.dataset.f; if (ui.edit && f) ui.edit[f] = e.target.value; }); // 表单内容存进草稿，重绘不丢
-  tlList.addEventListener('submit', e => { if (e.target.id === 'editForm') { e.preventDefault(); saveEdit(); } });
-  tlList.addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.closest('#editForm')) cancelEdit(); });
+  // 编辑弹窗：表单内容存进草稿；Esc 取消，Tab 只在表单内循环
+  editForm.addEventListener('input', e => { const f = e.target.dataset.f; if (ui.edit && f) ui.edit[f] = e.target.value; });
+  editForm.addEventListener('submit', e => { e.preventDefault(); saveEdit(); });
+  editForm.addEventListener('click', e => { if (e.target.closest('[data-action="cancel"]')) cancelEdit(); });
+  editForm.addEventListener('keydown', e => {
+    if (e.key === 'Escape') return cancelEdit();
+    if (e.key !== 'Tab') return;
+    const els = editForm.querySelectorAll('button, input, select'), first = els[0], last = els[els.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
   addEntryBtn.onclick = () => openEdit('new');
   $('#prevDay').onclick = () => shiftDate(-1);
   $('#nextDay').onclick = () => shiftDate(1);
