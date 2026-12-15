@@ -6,96 +6,124 @@
 <title>学习时长记录</title>
 <style>
 :root {
-  --bg: #f4f6fa;
+  --bg: #f4f5f7;            /* 页面底色 */
   --card: #ffffff;
-  --text: #1f2430;
-  --muted: #7a8296;
-  --border: #e4e8ef;
-  --primary: #4f8ef7;
-  --primary-dark: #3b74d9;
-  --primary-soft: #eaf1fe;
-  --danger: #e5556c;
-  --soft: #f7f8fb;
+  --soft: #eff0f3;          /* 悬停、表头等的浅底 */
+  --text: #1b1f24;          /* 墨色 */
+  --muted: #666d78;         /* 次要文字 */
+  --faint: #a3a9b2;         /* 占位符、零值 */
+  --border: #e4e6ea;
+  /* 界面是白底明亮的：墨色只用在文字、细线和描边上，不大面积铺底；彩色来自各事项（PALETTE）——实色只做色点、色条、扇区，计时 / 选中的浅底用事项色调淡（color-mix）；红色只给删除 */
+  --primary: #1b1f24;
+  --primary-dark: #050607;
+  --primary-soft: #e9eaee;
+  --danger: #d5484f;
+  --radius: 14px;
+  /* 正文用系统界面字体；数字（计时、时长、日期）用 Bahnschrift —— Windows 自带的 DIN 体，时刻表 / 仪表的味道，没有时退回界面字体 */
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", Roboto, sans-serif;
+  --font-num: Bahnschrift, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", Roboto, sans-serif;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; font: 14px/1.5 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif; background: var(--bg); color: var(--text); }
-h2 { font-size: 15px; margin: 0 0 12px; }
-button { font: inherit; cursor: pointer; border: 1px solid var(--border); background: #fff; color: var(--text); border-radius: 8px; padding: 6px 12px; transition: background .15s, border-color .15s; }
-button:hover { background: var(--soft); border-color: #cfd6e2; }
-button:disabled { opacity: .5; cursor: not-allowed; }
+body { margin: 0; font: 14px/1.5 var(--font); background: var(--bg); color: var(--text); }
+h2 { font-size: 16px; line-height: 1.4; margin: 0 0 12px; font-weight: 700; }
+button { font: inherit; font-size: 13px; cursor: pointer; border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 8px; padding: 6px 12px; transition: background .15s, border-color .15s, color .15s; }
+button:hover { background: var(--soft); border-color: #cdd1d8; }
+button:disabled { opacity: .45; cursor: not-allowed; }
 button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
-button.primary:hover { background: var(--primary-dark); }
-button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
-button.danger:hover { background: #cf4a60; }
-button.small { padding: 3px 9px; font-size: 12px; }
-input, select { font: inherit; color: inherit; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; background: #fff; }
-input:focus, select:focus { outline: 2px solid var(--primary-soft); border-color: var(--primary); }
-.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; box-shadow: 0 1px 2px rgba(20, 30, 50, .04); }
+button.primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+button.small { padding: 4px 10px; font-size: 12px; }
+button svg { flex: none; }
+input, select { font: inherit; color: inherit; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; background: var(--card); }
+input::placeholder { color: var(--faint); }
+input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
 .muted { color: var(--muted); }
-.empty { color: var(--muted); text-align: center; padding: 20px 0; }
+.empty { color: var(--muted); text-align: center; padding: 28px 0; font-size: 13px; line-height: 1.7; }
+.empty .hint { font-size: 12px; }
 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
 
-/* 整体布局：左侧栏 + 内容区 */
+/* 整体布局：左侧栏 + 内容区（侧边栏和页面同色，靠留白分隔） */
 .app { display: flex; min-height: 100vh; }
-.sidebar { position: sticky; top: 0; align-self: flex-start; flex: none; width: 208px; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 18px 12px; background: #fff; border-right: 1px solid var(--border); }
-.brand { display: flex; align-items: center; gap: 8px; padding: 0 8px; font-size: 15px; font-weight: 700; }
-.brand svg { flex: none; color: var(--primary); }
-.nav { display: flex; flex-direction: column; gap: 4px; }
-.nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; color: var(--text); text-decoration: none; transition: background .15s; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; flex: none; width: 208px; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 20px 12px; }
+.brand { display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 15px; font-weight: 700; }
+.brand svg { flex: none; color: var(--text); }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+/* 当前页是浮起来的一块白底，和页面上的卡片呼应 */
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--muted); text-decoration: none; transition: background .15s, color .15s; }
 .nav-item svg { flex: none; }
-.nav-item:hover { background: var(--soft); }
-.nav-item.on { background: var(--primary-soft); color: var(--primary-dark); font-weight: 600; }
-.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
-.side-title { padding: 0 4px; font-size: 12px; color: var(--muted); }
-.side-foot button { text-align: left; }
-main { flex: 1; min-width: 0; padding: 20px 24px 40px; }
+.nav-item:hover { background: var(--primary-soft); color: var(--text); }
+.nav-item.on { background: var(--card); color: var(--text); font-weight: 700; box-shadow: 0 1px 2px rgba(20, 30, 50, .08), 0 0 0 1px rgba(20, 30, 50, .04); }
+.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
+.side-title { padding: 0 10px; margin-bottom: 4px; font-size: 12px; color: var(--muted); }
+.side-foot button { text-align: left; border-color: transparent; background: transparent; color: var(--muted); padding: 6px 10px; }
+.side-foot button:hover { color: var(--text); background: var(--primary-soft); border-color: transparent; }
+main { flex: 1; min-width: 0; padding: 24px 28px 48px; }
 .view { max-width: 1160px; margin: 0 auto; }
 #view-home { max-width: 1280px; }
 /* 主页：左侧 2/3（计时器 + 事项，下面是当日占比）+ 右侧 1/3 时间线；时间线卡片拉伸到和左侧等高 */
-.home { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
-.home-main { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 16px; align-items: start; }
+.home { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.home-main { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 20px; align-items: start; }
 .home-pie { grid-column: 1 / -1; } /* 当日占比横跨下面一整行 */
 
-/* 计时器：竖向的矩形卡片（事项名 / 备注 → 大号计时 → 结束按钮上下排列） */
-.timer { display: flex; flex-direction: column; gap: 10px; text-align: center; }
-.timer.running { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+/* 计时器：竖向的浅色面板（事项名 / 备注 → 大号计时 → 结束按钮上下排列）。没在计时是一张普通的白卡片，数字是浅灰的；开始计时才“点亮”：顶边出现事项色条，整张卡染一层很淡的事项色，数字变成墨色。
+   顶边色条画在卡片自己的背景上才会严格贴合圆角：--c 是正在计时的事项颜色（由脚本设在面板上），没在计时时是透明的 */
+.timer { display: flex; flex-direction: column; gap: 12px; background-image: linear-gradient(var(--c, transparent), var(--c, transparent)); background-size: 100% 6px; background-position: top; background-repeat: no-repeat; background-origin: border-box; transition: background-color .2s, border-color .2s; }
+.timer.running { border-top-color: var(--c); background-color: color-mix(in srgb, var(--c) 7%, var(--card)); }
 .timer-info { min-width: 0; }
-.timer-label { font-size: 12px; color: var(--muted); }
-.timer-name { font-size: 18px; font-weight: 600; }
-.timer-clock { font-size: 44px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 1px; line-height: 1; white-space: nowrap; }
-.timer-clock.idle { color: var(--muted); }
-#stopBtn { font-size: 16px; padding: 10px 22px; }
-#runningNote { display: block; width: 100%; }
+.timer-label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.timer-name { margin-top: 2px; font-size: 17px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.timer.idle .timer-name { font-weight: 400; color: var(--muted); }
+.timer-clock { font-family: var(--font-num); font-size: 64px; font-weight: 600; font-stretch: semi-condensed; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+.timer-clock.idle { color: var(--faint); }
+#runningNote { display: block; width: 100%; margin-top: 8px; }
+/* 结束按钮：墨色描边；没在计时时是禁用的，和浅灰的数字一样退到背景里 */
+#stopBtn { font-size: 15px; font-weight: 700; padding: 10px 22px; border-color: var(--text); background: var(--card); color: var(--text); }
+#stopBtn:hover:not(:disabled) { background: var(--soft); border-color: var(--text); }
+#stopBtn:disabled { opacity: 1; background: transparent; border-color: var(--border); color: var(--faint); }
+/* 计时中的小圆点（面板上、时间线里各一个）：缓慢闪烁表示“正在进行”，颜色是事项色（--c 设在所在的面板 / 条目上） */
+.live-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c, currentColor); animation: blink 1.2s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .25; } }
 
-/* 事项 */
-.add-item { display: flex; gap: 8px; margin-bottom: 10px; }
+/* 事项：一行一条（色点｜名称 …… 今日时长｜操作），悬停 / 计时中才有底色 */
+.add-item { display: flex; gap: 8px; margin-bottom: 12px; }
 .add-item input { flex: 1; min-width: 0; }
-.items { display: flex; flex-direction: column; gap: 6px; }
-.item { display: grid; grid-template-columns: 10px 1fr auto auto; column-gap: 8px; align-items: center; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; transition: border-color .15s, background .15s; }
-.item:hover, .item.active { border-color: var(--primary); background: var(--primary-soft); }
-.item .dot { grid-column: 1; grid-row: 1 / span 2; }
+.items { display: flex; flex-direction: column; gap: 2px; }
+.item { display: grid; grid-template-columns: 10px minmax(0, 1fr) max-content max-content max-content; column-gap: 10px; align-items: center; padding: 6px 6px 6px 12px; border-radius: 10px; cursor: pointer; transition: background .15s, color .15s; }
+.item:hover { background: var(--soft); }
+.item.active { background: var(--primary-soft); background: color-mix(in srgb, var(--c) 14%, var(--card)); } /* 正在计时的事项：事项色的浅底（--c 由脚本内联在行上）；前一条是不支持 color-mix 时的兜底 */
+.item.active:hover { background: var(--primary-soft); background: color-mix(in srgb, var(--c) 20%, var(--card)); }
+.item.active .item-name { font-weight: 700; }
+.item .dot { grid-column: 1; grid-row: 1; }
 .item .item-name { grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.item .item-today { grid-column: 2; grid-row: 2; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.item button.icon { grid-row: 1 / span 2; }
-.item button.icon:nth-of-type(1) { grid-column: 3; }
-.item button.icon:nth-of-type(2) { grid-column: 4; }
+.item .item-today { grid-column: 3; grid-row: 1; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.item button.icon { grid-row: 1; }
+.item button.icon:nth-of-type(1) { grid-column: 4; }
+.item button.icon:nth-of-type(2) { grid-column: 5; }
 .item.editing { cursor: default; }
-.item input.item-name { padding: 3px 8px; }
-button.icon { visibility: hidden; border: 0; background: transparent; color: var(--muted); padding: 0 4px; font-size: 14px; line-height: 1; }
-button.icon:hover { background: transparent; border: 0; color: var(--danger); }
+.item input.item-name { padding: 4px 8px; }
+
+/* 行内操作按钮：悬停到所在行才出现（触屏常显）；删除悬停变红，其余变墨色 */
+button.icon { visibility: hidden; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 0; background: transparent; color: var(--muted); padding: 0; border-radius: 6px; }
+button.icon:hover { background: var(--primary-soft); color: var(--text); }
+button.icon[data-action="del"]:hover { background: var(--danger); color: #fff; }
 .item:hover button.icon, .entry:hover button.icon { visibility: visible; }
 @media (hover: none) { button.icon { visibility: visible; } } /* 触屏设备没有悬停，常显操作按钮 */
 
 /* 时间线 */
 /* 表头分两行（时间线在窄栏里）：第一行标题 + 合计 / 添加记录，第二行日期导航 */
-.tl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 8px; }
-.tl-nav { display: flex; align-items: center; gap: 6px; flex-basis: 100%; }
+.tl-head { display: flex; align-items: center; justify-content: space-between; gap: 10px 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.tl-nav { display: flex; align-items: center; gap: 4px; flex-basis: 100%; }
 .tl-title { margin: 0; }
 .tl-tools { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.tl-date { flex: 1; min-width: 0; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl-date { flex: 1; min-width: 0; font-family: var(--font-num); font-size: 17px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 日期导航：无边框的小按钮，悬停才有底色 */
+.tl-nav button { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 8px; border-color: transparent; background: transparent; color: var(--muted); }
+.tl-nav button:hover { background: var(--soft); color: var(--text); }
+#addEntryBtn { display: inline-flex; align-items: center; gap: 4px; }
 /* 贯穿整条时间线的竖线：--tl-x 是连接列的中线（行左内边距 10 + 时间列 44 + 列间距 8 + 连接列的一半 9） */
-.tl-list { --line: #c5ccd9; --tl-x: calc(10px + 44px + 8px + 9px); position: relative; display: flex; flex-direction: column; gap: 2px; }
+.tl-list { --line: #d3d7de; --tl-x: calc(10px + 44px + 8px + 9px); position: relative; display: flex; flex-direction: column; gap: 6px; }
 /* 画在各行之上（而不是列表背景上）：悬停 / 计时中的行底色不透明，画在背景上会被盖住 */
 .tl-list::before { content: ''; position: absolute; left: calc(var(--tl-x) - 1px); top: 0; bottom: 0; width: 2px; background: var(--line); pointer-events: none; }
 /* 没有记录的日期：竖线照常显示，提示文字挨着竖线放（和记录的内容列对齐） */
@@ -104,7 +132,7 @@ button.icon:hover { background: transparent; border: 0; color: var(--danger); }
 .entry:hover { background: var(--soft); }
 .entry.running { background: var(--primary-soft); }
 /* 开始 / 结束时间：同样的样式，上下各一行 */
-.entry .time { grid-column: 1; line-height: 22px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.entry .time { grid-column: 1; line-height: 22px; text-align: right; font-family: var(--font-num); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .entry .start { grid-row: 1; }
 .entry .end { grid-row: 2; }
 /* 彩色线段：盖在竖线上、比竖线粗，占满两行文字（开始时间在上端、结束时间在下端）；position 是为了画在竖线之上 */
@@ -113,17 +141,16 @@ button.icon:hover { background: transparent; border: 0; color: var(--danger); }
 /* 事项名 + 时长挨在一起放在同一格：名称按实际宽度显示（过长才截断），时长紧跟其后 */
 .entry .main { grid-column: 3; grid-row: 1; display: flex; align-items: center; gap: 14px; min-width: 0; line-height: 22px; }
 .entry .name { flex: 0 1 auto; min-width: 0; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.entry .dur { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.entry .dur { flex: none; font-family: var(--font-num); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .entry .sub { grid-column: 3; grid-row: 2; display: flex; align-items: center; gap: 6px; min-width: 0; line-height: 22px; }
 .entry .note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .entry .note svg { vertical-align: -1px; margin-right: 4px; }
-.tag { flex: none; padding: 0 6px; font-size: 11px; line-height: 16px; border: 1px solid var(--border); border-radius: 4px; background: var(--soft); color: var(--muted); }
-.tag.live { background: var(--primary); border-color: var(--primary); color: #fff; }
+.tag { flex: none; padding: 0 6px; font-size: 12px; line-height: 18px; border-radius: 5px; background: var(--soft); color: var(--muted); }
+.tag.live { display: inline-flex; align-items: center; gap: 5px; background: var(--primary-soft); background: color-mix(in srgb, var(--c) 18%, var(--card)); color: var(--text); } /* 事项色的浅底，和计时器面板、事项行是同一套 */
 .entry .tools { grid-column: 4; grid-row: 1 / span 2; display: flex; white-space: nowrap; }
-.entry button.icon { font-size: 16px; }
 /* 编辑 / 新建记录的弹窗：压在页面之上、提示条之下；卡片靠 margin: auto 居中，高度超出时可以滚动 */
-.modal { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9; display: flex; overflow-y: auto; padding: 16px; background: rgba(20, 30, 50, .45); }
-.modal-card { margin: auto; width: min(600px, 100%); box-shadow: 0 12px 32px rgba(20, 30, 50, .22); }
+.modal { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9; display: flex; overflow-y: auto; padding: 16px; background: rgba(20, 24, 30, .5); }
+.modal-card { margin: auto; width: min(600px, 100%); border: 0; border-radius: 16px; box-shadow: 0 24px 60px rgba(20, 24, 30, .3); }
 /* 表单：两列（开始｜结束、事项｜备注），操作按钮独占一行靠右；窄屏排成一列 */
 .edit-form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 16px; align-items: center; }
 .edit-form label { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -136,74 +163,93 @@ button.icon:hover { background: transparent; border: 0; color: var(--danger); }
 @media (max-width: 640px) { .modal { padding: 10px; } .edit-form { grid-template-columns: minmax(0, 1fr); } }
 
 /* 统计 */
-.stats-controls { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 12px; }
+/* 页头：标题在左，筛选 / 粒度在右 */
+.page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 20px; }
+.page-head h1 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 700; }
+.stats-controls { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
 .stats-controls label { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .stats-controls label > span { white-space: nowrap; }
 /* 筛选器：一个按钮 + 下拉面板，面板分左右两栏（左：起止日期，右：快速选择），两边同步 */
 .filter { position: relative; }
 .filter-btn { display: inline-flex; align-items: center; gap: 8px; }
-.filter-btn::after { content: '▾'; color: var(--muted); }
-.filter-pop { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; display: flex; gap: 18px; padding: 14px 16px; background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(20, 30, 50, .18); }
+.filter-btn b { font-weight: 700; color: var(--text); }
+.filter-btn #filterLabel > span { margin-left: 6px; }
+.filter-btn span, .filter-btn svg { color: var(--muted); font-variant-numeric: tabular-nums; }
+.filter-pop { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; display: flex; gap: 18px; padding: 14px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(20, 24, 30, .16); }
 .filter-cap { margin-bottom: 6px; font-size: 12px; color: var(--muted); }
 .filter-dates { display: flex; flex-direction: column; gap: 10px; padding-right: 18px; border-right: 1px solid var(--border); }
 .filter-dates input { display: block; width: 150px; }
 .quick { display: flex; flex-direction: column; gap: 2px; min-width: 96px; }
 .quick button { border: 0; background: transparent; text-align: left; padding: 6px 12px; }
-.quick button.on { background: var(--primary-soft); color: var(--primary-dark); font-weight: 600; }
-.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
-.kpi { background: var(--soft); border-radius: 10px; padding: 10px 14px; }
-.kpi .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.kpi .l { font-size: 12px; color: var(--muted); }
-.charts { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
-.chart-box { border: 1px solid var(--border); border-radius: 10px; padding: 12px; min-width: 0; }
-.chart-box h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.quick button.on { background: var(--primary-soft); color: var(--text); font-weight: 700; }
+/* 概览数字：不做卡片，四个数并排、细竖线分隔 */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 20px; }
+.kpi { padding: 2px 20px; border-left: 1px solid var(--border); }
+.kpi:first-child { padding-left: 0; border-left: 0; }
+.kpi .v { font-family: var(--font-num); font-size: 30px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.kpi .l { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.charts { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
+.chart-box { min-width: 0; }
+.chart-box h3 { margin: 0 0 8px; font-size: 15px; line-height: 1.4; font-weight: 700; }
 canvas { display: block; width: 100%; height: 280px; }
 #pieChart { height: 320px; max-width: 880px; margin: 0 auto; cursor: default; }
 #homePie { height: 300px; max-width: 760px; margin: 0 auto; cursor: default; }
-/* 图表标题旁的范围说明（主页饼图的日期、统计饼图当前统计的范围） */
+/* 图表标题旁的范围说明（主页饼图的日期、统计饼图当前统计的范围、折线图的粒度） */
 h2 .scope, h3 .scope { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
 h3 button.back { margin-left: 8px; vertical-align: middle; }
 .pie-total { margin-top: 4px; text-align: center; font-size: 13px; color: var(--muted); }
-.pie-total b { margin-left: 6px; font-size: 18px; color: var(--text); font-variant-numeric: tabular-nums; }
+.pie-total b { margin-left: 6px; font-family: var(--font-num); font-size: 22px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+/* 图例像一张小表：色点｜名称｜时长｜占比，后两列右对齐 */
 .legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 12px; margin-top: 8px; font-size: 12px; }
-.legend .row { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 3px 8px; border-radius: 6px; }
+.legend .row { display: grid; grid-template-columns: 10px minmax(0, 1fr) max-content 3.2em; align-items: center; gap: 8px; min-width: 0; padding: 4px 8px; border-radius: 6px; }
 .legend .row.on { background: var(--primary-soft); }
-.legend .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.legend .val { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.table-wrap { overflow: auto; max-height: 360px; border: 1px solid var(--border); border-radius: 10px; margin-top: 12px; }
+.legend .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.legend .val { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.legend .pct { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 表格贴着卡片下沿通栏铺开（负外边距抵消卡片内边距），只有顶上一条分隔线 */
+.table-wrap { overflow: auto; max-height: 360px; margin: 20px -20px 0; border-top: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius); }
+.table-wrap .empty { padding: 36px 20px; }
 table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
-th, td { padding: 6px 12px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-th { font-weight: 600; }
-th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: #fff; }
-thead th { position: sticky; top: 0; background: var(--soft); z-index: 1; }
-thead th:first-child { z-index: 2; background: var(--soft); }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+th { font-size: 12px; font-weight: 400; color: var(--muted); }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; padding-left: 20px; background: var(--card); }
+thead th { position: sticky; top: 0; background: var(--card); z-index: 1; }
+thead th:first-child { z-index: 2; }
 tbody tr:hover td { background: var(--soft); }
 tr.total td { font-weight: 600; background: var(--soft); position: sticky; bottom: 0; }
 tr.total td:first-child { z-index: 1; }
-td.zero { color: #c5cbd6; }
+td.zero { color: var(--faint); }
 th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
 
-#tip { position: fixed; display: none; pointer-events: none; background: rgba(31, 36, 48, .92); color: #fff; padding: 6px 10px; border-radius: 6px; font-size: 12px; line-height: 1.6; z-index: 10; max-width: 280px; box-shadow: 0 4px 12px rgba(0, 0, 0, .15); }
-#toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px); background: rgba(31, 36, 48, .92); color: #fff; padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 11; }
+/* 提示气泡和 toast：白底描边，和页面一样是明亮的 */
+#tip { position: fixed; display: none; pointer-events: none; background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; font-size: 12px; line-height: 1.6; z-index: 10; max-width: 280px; box-shadow: 0 4px 12px rgba(0, 0, 0, .12); }
+#toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px); background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0, 0, 0, .12); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 11; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-@media (min-width: 1500px) { .charts { grid-template-columns: 1fr 1fr; } } /* 很宽的屏幕上两张图并排 */
+@media (min-width: 1500px) { /* 很宽的屏幕上两张图并排 */
+  .charts { grid-template-columns: 1fr 1fr; gap: 28px; }
+  .chart-box + .chart-box { padding-left: 28px; border-left: 1px solid var(--border); }
+}
 @media (max-width: 1000px) {
   .home { grid-template-columns: 1fr; } /* 窄屏：时间线挪到下方通栏 */
-  .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+  .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 }
 @media (max-width: 860px) {
   .app { flex-direction: column; }
-  .sidebar { position: sticky; z-index: 5; width: auto; height: auto; overflow: visible; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border-right: 0; border-bottom: 1px solid var(--border); }
+  /* 侧边栏变成吸顶的横条：要自带底色，免得滚动时内容从下面透出来 */
+  .sidebar { position: sticky; z-index: 5; width: auto; height: auto; overflow: visible; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; background: var(--bg); border-bottom: 1px solid var(--border); }
   .brand { padding: 0; }
   .nav { flex-direction: row; }
   .nav-item { padding: 6px 10px; }
-  .side-foot { margin: 0 0 0 auto; flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  .side-foot { margin: 0 0 0 auto; flex-direction: row; flex-wrap: wrap; gap: 4px; }
   .side-title { display: none; }
   main { padding: 14px; }
   .home-main { grid-template-columns: 1fr; }
-  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .kpis { grid-template-columns: repeat(2, 1fr); gap: 16px 0; }
+  .kpi:nth-child(odd) { padding-left: 0; border-left: 0; }
 }
+/* 系统设置了“减少动态效果”时不闪烁、不做过渡 */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
@@ -232,21 +278,21 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     <section class="view" id="view-home">
       <div class="home">
         <div class="home-main">
-          <section class="card timer" id="timerCard">
+          <section class="card timer idle" id="timerCard">
             <div class="timer-info">
-              <div class="timer-label">计时器</div>
-              <div class="timer-name" id="timerName">未在计时 · 点击事项开始</div>
+              <div class="timer-label" id="timerLabel">未在计时</div>
+              <div class="timer-name" id="timerName">点击事项开始计时</div>
               <input id="runningNote" maxlength="100" placeholder="备注（可选），如：背单词30min" hidden>
             </div>
             <div class="timer-clock idle" id="timerClock">00:00:00</div>
-            <button id="stopBtn" class="danger" disabled>结束</button>
+            <button id="stopBtn" disabled>结束</button>
           </section>
 
           <section class="card">
             <h2>事项</h2>
             <div class="add-item">
               <input id="newItem" placeholder="新事项，如：Java语法" maxlength="30">
-              <button id="addBtn" class="primary">添加</button>
+              <button id="addBtn">添加</button>
             </div>
             <div class="items" id="itemList"></div>
           </section>
@@ -265,12 +311,12 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
             <h2 class="tl-title">时间线</h2>
             <div class="tl-tools">
               <span class="muted" id="tlTotal"></span>
-              <button id="addEntryBtn" class="small">＋ 添加记录</button>
+              <button id="addEntryBtn" class="small"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>添加记录</button>
             </div>
             <div class="tl-nav">
-              <button id="prevDay" class="small" title="前一天">‹</button>
+              <button id="prevDay" class="small" title="前一天" aria-label="前一天"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
               <div class="tl-date" id="tlDate"></div>
-              <button id="nextDay" class="small" title="后一天">›</button>
+              <button id="nextDay" class="small" title="后一天" aria-label="后一天"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
               <button id="todayBtn" class="small">今天</button>
             </div>
           </div>
@@ -281,12 +327,12 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
 
     <!-- 统计看板 -->
     <section class="view" id="view-stats" hidden>
-      <section class="card">
-        <h2>统计看板</h2>
+      <header class="page-head">
+        <h1>统计看板</h1>
         <div class="stats-controls">
           <!-- 筛选范围：下拉面板左边是起止日期、右边是快速选择，两边同步 -->
           <div class="filter" id="rangeFilter">
-            <button class="filter-btn" id="filterBtn" aria-haspopup="true" aria-expanded="false"><span id="filterLabel"></span></button>
+            <button class="filter-btn" id="filterBtn" aria-haspopup="true" aria-expanded="false"><span id="filterLabel"></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
             <div class="filter-pop" id="filterPop" hidden>
               <div class="filter-dates">
                 <div><div class="filter-cap">起始日期</div><input type="date" id="fromDate"></div>
@@ -318,7 +364,9 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
           </label>
           <label id="customDaysWrap" hidden><span>每</span> <input type="number" id="customDays" value="7" min="1" max="365" style="width:70px"> <span>天</span></label>
         </div>
-        <div class="kpis" id="kpis"></div>
+      </header>
+      <div class="kpis" id="kpis"></div>
+      <section class="card">
         <div class="charts">
           <div class="chart-box">
             <h3>各事项占比<span class="scope" id="pieScope"></span><button class="small back" id="pieBack" hidden>取消选择</button></h3>
@@ -364,13 +412,19 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   const md = ts => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()}`; };
   const rangeText = (start, end) => startOfDay(start) === startOfDay(end - 1) ? fmtDay(start) : `${dayKey(start)} ~ ${dayKey(end - 1)}`;
   const fmtDur = ms => { let m = Math.round(ms / MIN); const h = Math.floor(m / 60); m %= 60; return h ? (m ? `${h}h${m}m` : `${h}h`) : `${m}m`; };
-  const fmtElapsed = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 3600)}:${pad2(Math.floor(s / 60) % 60)}:${pad2(s % 60)}`; };
+  const fmtElapsed = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${pad2(Math.floor(s / 3600))}:${pad2(Math.floor(s / 60) % 60)}:${pad2(s % 60)}`; }; // 小时也补齐两位，和待机时的 00:00:00 对得上
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const cleanNote = n => typeof n === 'string' ? n.trim().slice(0, 100) : '';
-  const FONT = (size, weight) => `${weight || 400} ${size}px -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif`;
+  // 行内小图标：24 网格、2px 描边，和侧边栏里的图标同一套
+  const svgIcon = (path, size) => `<svg viewBox="0 0 24 24" width="${size || 14}" height="${size || 14}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+  const ICON_EDIT = svgIcon('<path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>');
+  const ICON_DEL = svgIcon('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>');
+  // 画布里的文字用和页面相同的字体（--font 正文、--font-num 数字），都从 :root 读
   const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  const COLORS = { text: cssVar('--text'), muted: cssVar('--muted'), primary: cssVar('--primary'), grid: '#eef1f5', axis: '#dbe1ea' };
+  const FONT = (size, weight) => `${weight || 400} ${size}px ${cssVar('--font')}`;
+  const FONT_NUM = (size, weight) => `${weight || 400} ${size}px ${cssVar('--font-num')}`;
+  const COLORS = { text: cssVar('--text'), muted: cssVar('--muted'), primary: cssVar('--primary'), grid: '#eef0f3', axis: '#dde0e5' };
 
   // ---------- 状态 ----------
   const KEY = 'time-tracker-demo-v1';
@@ -405,7 +459,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
 
   // ---------- DOM ----------
   const itemList = $('#itemList'), newItem = $('#newItem'), timerCard = $('#timerCard'), timerName = $('#timerName'),
-    timerClock = $('#timerClock'), stopBtn = $('#stopBtn'), runningNote = $('#runningNote'), tlDate = $('#tlDate'), tlList = $('#tlList'),
+    timerLabel = $('#timerLabel'), timerClock = $('#timerClock'), stopBtn = $('#stopBtn'), runningNote = $('#runningNote'), tlDate = $('#tlDate'), tlList = $('#tlList'),
     tlTotal = $('#tlTotal'), addEntryBtn = $('#addEntryBtn'), kpis = $('#kpis'), tableWrap = $('#tableWrap'), lineTitle = $('#lineTitle'),
     pieCanvas = $('#pieChart'), pieTotal = $('#pieTotal'), pieLegend = $('#pieLegend'), pieScope = $('#pieScope'), pieBack = $('#pieBack'),
     lineCanvas = $('#lineChart'), homePieCanvas = $('#homePie'), homePieTotal = $('#homePieTotal'), homePieLegend = $('#homePieLegend'),
@@ -633,8 +687,10 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   }
 
   const PRESET_NAME = { today: '今天', '7d': '近7天', week: '本周', month: '本月', year: '本年', all: '全部', custom: '自定义' };
-  // 当前筛选范围的文字（如「近7天 · 12/7 – 12/13」）：筛选器按钮和饼图标题共用
-  const rangeLabel = (from, to) => `${PRESET_NAME[ui.preset]} · ${md(from)} – ${md(addDays(to, -1))}`;
+  // 当前筛选范围的日期（如「12/7 – 12/13」；只有一天时就只写这一天）
+  const rangeDays = (from, to) => startOfDay(from) === startOfDay(to - 1) ? md(from) : `${md(from)} – ${md(addDays(to, -1))}`;
+  // 当前筛选范围的文字（如「近7天 12/7 – 12/13」）：饼图标题用；筛选器按钮把两部分分开显示
+  const rangeLabel = (from, to) => `${PRESET_NAME[ui.preset]} ${rangeDays(from, to)}`;
 
   // 截取落在 [from, to) 内的部分；跨天的记录会被拆到各自的日子里
   function clippedSessions(from, to) {
@@ -728,21 +784,24 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     const today = itemTotals(clippedSessions(today0, addDays(today0, 1)));
     itemList.innerHTML = state.items.map(it => {
       const active = state.running && state.running.itemId === it.id;
-      return `<div class="item${active ? ' active' : ''}" data-id="${it.id}" title="点击开始计时">
+      return `<div class="item${active ? ' active' : ''}" data-id="${it.id}" title="点击开始计时" style="--c:${it.color}">
         <span class="dot" style="background:${it.color}"></span>
         <span class="item-name">${esc(it.name)}</span>
         ${today.has(it.id) ? `<span class="item-today">今日 ${fmtDur(today.get(it.id))}</span>` : ''}
-        <button class="icon" data-action="edit" title="重命名">✎</button>
-        <button class="icon" data-action="del" title="删除事项">×</button>
+        <button class="icon" data-action="edit" title="重命名" aria-label="重命名">${ICON_EDIT}</button>
+        <button class="icon" data-action="del" title="删除事项" aria-label="删除事项">${ICON_DEL}</button>
       </div>`;
-    }).join('') || '<div class="empty">还没有事项，在上方添加一个吧</div>';
+    }).join('') || '<div class="empty">还没有事项<br><span class="hint">在上方输入名称，点「添加」</span></div>';
   }
 
   function renderTimer() {
     const r = state.running;
     timerCard.classList.toggle('running', !!r);
+    timerCard.classList.toggle('idle', !r);
+    timerCard.style.setProperty('--c', r ? itemById(r.itemId).color : 'transparent'); // 面板顶边的色条和计时中的圆点用事项颜色
     stopBtn.disabled = !r;
-    timerName.textContent = r ? itemById(r.itemId).name : '未在计时 · 点击事项开始';
+    timerLabel.innerHTML = r ? '<i class="live-dot"></i>计时中' : '未在计时';
+    timerName.textContent = r ? itemById(r.itemId).name : '点击事项开始计时';
     runningNote.hidden = !r;
     runningNote.value = r ? (r.note || '') : '';
     tick();
@@ -779,7 +838,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
       <span class="bar" style="--c:${it.color}"></span>
       <span class="main"><span class="name" title="${esc(it.name)}">${esc(it.name)}</span><span class="dur">${fmtDur(s.end - s.start)}</span></span>
       <span class="sub">${tags.map(t => `<span class="tag">${t}</span>`).join('')}${noteHtml(s.note)}</span>
-      <span class="tools"><button class="icon" data-action="edit" title="编辑这条记录">✎</button><button class="icon" data-action="del" title="删除这条记录">×</button></span>
+      <span class="tools"><button class="icon" data-action="edit" title="编辑这条记录" aria-label="编辑这条记录">${ICON_EDIT}</button><button class="icon" data-action="del" title="删除这条记录" aria-label="删除这条记录">${ICON_DEL}</button></span>
     </div>`;
   }
 
@@ -807,11 +866,11 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     const r = state.running;
     if (r && (key === dayKey(r.startedAt) || key === dayKey(Date.now()))) {
       const it = itemById(r.itemId);
-      html += `<div class="entry running">
+      html += `<div class="entry running" style="--c:${it.color}">
         <span class="time start">${fmtClock(roundMin(r.startedAt))}</span>
-        <span class="bar" style="--c:${it.color}"></span>
+        <span class="bar"></span>
         <span class="main"><span class="name">${esc(it.name)}</span><span class="dur" id="liveDur"></span></span>
-        <span class="sub"><span class="tag live">计时中</span>${noteHtml(cleanNote(r.note))}</span>
+        <span class="sub"><span class="tag live"><i class="live-dot"></i>计时中</span>${noteHtml(cleanNote(r.note))}</span>
       </div>`;
     }
     for (const s of state.sessions) {
@@ -819,7 +878,8 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
       total += Math.min(s.end, to) - Math.max(s.start, from); // 合计只算落在当天的那部分（跨天记录与统计口径一致）
       html += entryHtml(s, key);
     }
-    tlList.innerHTML = html || '<div class="empty">这一天暂无记录</div>';
+    // 空状态顺便告诉用户下一步能做什么
+    tlList.innerHTML = html || `<div class="empty">这一天还没有记录<br><span class="hint">${state.items.length ? (key === dayKey(Date.now()) ? '点击事项开始计时' : '点「添加记录」补记一段') : '先添加一个事项'}</span></div>`;
     tlTotal.textContent = total ? `合计 ${fmtDur(total)}` : '';
     tick();
   }
@@ -849,7 +909,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     distribute(clipped, dayBk);
     const activeDays = dayBk.list.filter(b => b.total > 0);
 
-    lineTitle.textContent = `总时长趋势（按${gran === 'custom' ? `每 ${n} 天` : GRAN_NAME[gran]}）`;
+    lineTitle.innerHTML = `总时长趋势<span class="scope">${gran === 'custom' ? `每 ${n} 天` : `按${GRAN_NAME[gran]}`}</span>`;
     lineHover = -1; hideTip();
     kpis.innerHTML = [
       [fmtDur(totalMs), '总时长'],
@@ -927,7 +987,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     P.geom = { cx, cy, R, total, slices: data.map(() => ({})) };
     ctx.textBaseline = 'middle';
     if (!data.length) {
-      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fillStyle = '#e9edf3'; ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fillStyle = '#eceef1'; ctx.fill();
       ctx.fillStyle = COLORS.muted; ctx.textAlign = 'center'; ctx.font = FONT(13);
       ctx.fillText('暂无数据', cx, cy);
       return;
@@ -999,7 +1059,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
       P.data = data; P.hover = -1;
       const total = data.reduce((a, d) => a + d.ms, 0);
       totalEl.innerHTML = `总计 <b>${fmtDur(total)}</b>`;
-      legend.innerHTML = data.map((d, i) => `<div class="row" data-i="${i}"><span class="dot" style="background:${d.item.color}"></span><span class="name" title="${esc(d.item.name)}">${esc(d.item.name)}</span><span class="val">${fmtDur(d.ms)} · ${pctText(d.ms, total)}</span></div>`).join('');
+      legend.innerHTML = data.map((d, i) => `<div class="row" data-i="${i}"><span class="dot" style="background:${d.item.color}"></span><span class="name" title="${esc(d.item.name)}">${esc(d.item.name)}</span><span class="val">${fmtDur(d.ms)}</span><span class="pct">${pctText(d.ms, total)}</span></div>`).join('');
       P.draw();
     };
     // 高亮第 i 个扇区（-1 表示都不高亮），图例行跟着联动
@@ -1008,7 +1068,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
       P.hover = i; P.draw();
       legend.querySelectorAll('.row').forEach(row => row.classList.toggle('on', +row.dataset.i === i));
     };
-    const show = (d, x, y) => showTip(`<b>${esc(d.item.name)}</b><br>${fmtDur(d.ms)} · ${pctText(d.ms, P.geom.total)}`, x, y);
+    const show = (d, x, y) => showTip(`<b>${esc(d.item.name)}</b><br>${fmtDur(d.ms)}（${pctText(d.ms, P.geom.total)}）`, x, y);
     canvas.addEventListener('mousemove', e => {
       if (!P.geom.slices.length) return;
       const rect = canvas.getBoundingClientRect();
@@ -1038,7 +1098,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     const c = setupCanvas(lineCanvas); if (!c) return;
     const { ctx, w, h } = c;
     const B = lineBk ? lineBk.list : [], n = B.length;
-    ctx.font = FONT(11); ctx.fillStyle = COLORS.muted; ctx.textBaseline = 'middle';
+    ctx.font = FONT_NUM(11); ctx.fillStyle = COLORS.muted; ctx.textBaseline = 'middle';
     if (!n) { lineGeom = null; ctx.textAlign = 'center'; ctx.font = FONT(13); ctx.fillText('暂无数据', w / 2, h / 2); return; }
     const padL = 46, padR = 14, padT = 14, padB = 34;
     const plotW = w - padL - padR, plotH = h - padT - padB;
@@ -1063,9 +1123,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     B.forEach((b, i) => { const x = xOf(i), y = yOf(b.total); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
     ctx.strokeStyle = COLORS.primary; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
     ctx.lineTo(xOf(n - 1), yOf(0)); ctx.lineTo(xOf(0), yOf(0)); ctx.closePath();
-    const g = ctx.createLinearGradient(0, padT, 0, padT + plotH);
-    g.addColorStop(0, 'rgba(79,142,247,.22)'); g.addColorStop(1, 'rgba(79,142,247,0)');
-    ctx.fillStyle = g; ctx.fill();
+    ctx.fillStyle = 'rgba(27, 31, 36, .06)'; ctx.fill(); // 折线下方淡淡铺一层墨色
     // 数据点（点太密时不画）
     if (n <= 60) B.forEach((b, i) => {
       ctx.beginPath(); ctx.arc(xOf(i), yOf(b.total), 3, 0, Math.PI * 2);
@@ -1201,7 +1259,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     quickSel.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.preset === ui.preset));
     const { from, to } = getRange();
     fromDate.value = dayKey(from); toDate.value = dayKey(addDays(to, -1)); // 快速项 → 起止日期：算出来的范围写回日期框
-    filterLabel.textContent = rangeLabel(from, to);
+    filterLabel.innerHTML = `<b>${esc(PRESET_NAME[ui.preset])}</b><span>${rangeDays(from, to)}</span>`;
   }
   const toggleFilter = open => { filterPop.hidden = !open; filterBtn.setAttribute('aria-expanded', open); };
   filterBtn.onclick = () => toggleFilter(filterPop.hidden);

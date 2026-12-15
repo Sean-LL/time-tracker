@@ -1,11 +1,11 @@
 # AGENTS.md — time-tracker (学习时长记录)
 
 ## What this is
-A single-file study-time tracking web app: **everything lives in `index.html`** (HTML + CSS + JS, ~1300 lines). No build step, no dependencies, no package manager, not a git repo. Open `index.html` directly in a browser (or serve it statically) to run.
+A single-file study-time tracking web app: **everything lives in `index.html`** (HTML + CSS + JS, ~1350 lines). No build step, no dependencies, no package manager, not a git repo. Open `index.html` directly in a browser (or serve it statically) to run.
 
 ## Structure of index.html
 All code is inside one IIFE (`<script>` at the bottom, `'use strict'`). Sections are marked with Chinese banner comments, in order:
-1. 工具 (utils: time formatting, `esc()` for HTML escaping, `uid`)
+1. 工具 (utils: time formatting, `esc()` for HTML escaping, `uid`, `svgIcon()` for inline SVG icons)
 2. 状态 (state + localStorage persistence)
 3. DOM (cached element refs)
 4. 业务操作 (business ops: add/start/stop/rename/delete items & sessions, import merge)
@@ -22,7 +22,10 @@ All code is inside one IIFE (`<script>` at the bottom, `'use strict'`). Sections
 - Timestamps are ms epoch, rounded to whole minutes (`roundMin`); durations stored as `start`/`end` ms in sessions `{ id, itemId, start, end, note? }`.
 - Persisted under localStorage key `time-tracker-demo-v1` via `load()`/`save()`; `load()` validates/repairs corrupt data — keep that defensive filtering when changing the schema.
 - A running timer is stored as `state.running { itemId, startedAt, note? }` and is **not** a session until stopped; `allSessions()` includes it live in stats.
-- Charts read CSS custom properties (`--primary`, `--text`, `--muted`) at startup via `cssVar()`; change colors in `:root`, not in chart code.
+- Charts read CSS custom properties (`--primary`, `--text`, `--muted`) at startup via `cssVar()`, and build canvas fonts from `--font` / `--font-num` via `FONT()` / `FONT_NUM()`; change colors and fonts in `:root`, not in chart code.
+- The interface is bright and white-based: ink (`--primary`) is only for text, thin lines (borders, focus rings, selected data point, trend line) and small buttons (the modal's 保存) — never a large filled surface or a dark panel. All color comes from the items' `PALETTE`: solid for small marks (dots, bars, pie slices) and light tints via `color-mix(in srgb, var(--c) N%, var(--card))` for running / active backgrounds; `--danger` is only for destructive hovers. Don't reintroduce a brand-colored accent.
+- Numbers (timer clock, durations, dates, KPI values) use `--font-num` (Bahnschrift on Windows) with tabular figures; text uses `--font`. Both fall back to the system UI font elsewhere.
+- Icons are inline SVG on a 24-grid with 2px strokes: static ones are written in the HTML, generated ones come from `svgIcon()` (`ICON_EDIT`, `ICON_DEL`). Don't use glyph characters (`✎ × ‹ ▾`) as icons.
 - Chart tooltips/toasts are custom (`showTip`/`toast`); canvas hover uses stored geometry (each pie instance's `geom`, the line chart's `lineGeom`) — update them when changing draw code.
 - `ask()` wraps `confirm()` with a fallback returning `true` for embedded browsers that don't support it — preserve this when adding confirmations.
 - Cross-day sessions are clipped, not split in storage; stats and timeline totals must agree with `clippedSessions()`.
@@ -33,5 +36,6 @@ All code is inside one IIFE (`<script>` at the bottom, `'use strict'`). Sections
 ## Gotchas
 - Canvases have zero size while their view is hidden — charts are drawn on route change (`route()`: `renderStats()` / `renderHomePie()`), not only at startup; a `ResizeObserver` redraws on resize.
 - Touch devices: icon buttons are hover-revealed but always visible via `@media (hover: none)`.
+- The timer is a light `.timer` card, switched between idle and running by `.idle` / `.running`. `--c` carries the running item's color — set on the panel by `renderTimer()`, and inline on every `.item` row and on a running `.entry` — and drives the panel's 6px top strip (a `background-image` on the card so it follows the rounded corners) and tint, the `.item.active` / `.tag.live` tints, the blinking `.live-dot` and the gradient `.bar`. Every `color-mix()` tint is preceded by a `--primary-soft` fallback declaration for browsers without `color-mix()`. `.tag.live` is the 计时中 tag and unrelated to the dot; keep the two class names distinct.
 - CSV export prepends BOM and uses CRLF for Excel compatibility.
 - Rename editing has subtle focus/click-suppression logic (`suppressClick`, pointerdown fallback) for embedded browsers without window focus — don't simplify it away.
