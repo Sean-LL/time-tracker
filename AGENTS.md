@@ -35,6 +35,7 @@ All code is inside one IIFE (`<script>` at the bottom, `'use strict'`). Sections
 
 ## Gotchas
 - Canvases have zero size while their view is hidden — charts are drawn on route change (`route()`: `renderStats()` / `renderHomePie()`), not only at startup; a `ResizeObserver` redraws on resize.
+- 主页左栏至少撑满一屏：上面一排的高度 = 计时器正方形的边长 `--t`（约左栏高度的 1/3），饼图卡 `.home-pie`（饼图在左、图例在右）撑满它和时间线之间。事项列表先竖后横：列数由 `auto-fill` 按宽度定，行数由 `layoutItems()` 按「左栏一屏高度 − 上面一排 − 卡片头部」算出来写在 `grid-template-rows` 上，放不下时加行（卡片变高、页面滚动）。它只看这些量、不看列表当前的高度；主页隐藏时量不到尺寸会跳过，所以 `renderItems`、`route` 回主页、`resize` 都要重排。`≤860px` 时左栏改成上下排、事项单列，脚本不算行数。
 - Touch devices: icon buttons are hover-revealed but always visible via `@media (hover: none)`.
 - The timer is a light `.timer` card, switched between idle and running by `.idle` / `.running`. `--c` carries the running item's color — set on the panel by `renderTimer()`, and inline on every `.item` row and on a running `.entry` — and drives the panel's 6px top strip (a `background-image` on the card so it follows the rounded corners) and tint, the `.item.active` / `.tag.live` tints, the blinking `.live-dot` and the gradient `.bar`. Every `color-mix()` tint is preceded by a `--primary-soft` fallback declaration for browsers without `color-mix()`. `.tag.live` is the 计时中 tag and unrelated to the dot; keep the two class names distinct.
 - CSV export prepends BOM and uses CRLF for Excel compatibility.

@@ -62,18 +62,24 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outli
 main { flex: 1; min-width: 0; padding: 24px 28px 48px; }
 .view { max-width: 1160px; margin: 0 auto; }
 #view-home { max-width: 1280px; }
-/* 主页：左侧 2/3（计时器 + 事项，下面是当日占比）+ 右侧 1/3 时间线；时间线卡片拉伸到和左侧等高 */
+/* 主页：左侧 2/3（上面一排：计时器正方形 + 当日占比；下面是事项）+ 右侧 1/3 时间线；时间线卡片拉伸到和左侧等高 */
 .home { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
-.home-main { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 20px; align-items: start; }
-.home-pie { grid-column: 1 / -1; } /* 当日占比横跨下面一整行 */
+/* 左栏至少撑满一屏（视口高度减去 main 的上下内边距 24 + 48）。--t 是计时器正方形的边长，也是上面一排的高度：取左栏高度的 1/3（先扣掉上下两块之间的间距）；
+   窗口太矮时保底 270px（放得下 64px 的时钟、备注输入框和结束按钮），太高时封顶 380px（给右边的饼图卡留位置） */
+.home-main { --t: clamp(270px, calc((100vh - 92px) / 3), 380px); display: flex; flex-direction: column; gap: 20px; min-height: calc(100vh - 72px); }
+.home-top { flex: none; display: flex; gap: 20px; height: var(--t); }
+.home-top > .timer { flex: none; width: var(--t); height: var(--t); }
+.home-pie { flex: 1 1 0; min-width: 0; height: var(--t); } /* 饼图卡撑满计时器和时间线之间的空间 */
+.home-items { flex: 1 0 auto; min-width: 0; } /* 事项卡撑满左栏剩下的高度；事项多到放不下时按内容变高，页面滚动 */
 
-/* 计时器：竖向的浅色面板（事项名 / 备注 → 大号计时 → 结束按钮上下排列）。没在计时是一张普通的白卡片，数字是浅灰的；开始计时才“点亮”：顶边出现事项色条，整张卡染一层很淡的事项色，数字变成墨色。
+/* 计时器：正方形的浅色面板（事项名 / 备注 → 大号计时 → 结束按钮上下排列，整体垂直居中）。没在计时是一张普通的白卡片，数字是浅灰的；开始计时才“点亮”：顶边出现事项色条，整张卡染一层很淡的事项色，数字变成墨色。
    顶边色条画在卡片自己的背景上才会严格贴合圆角：--c 是正在计时的事项颜色（由脚本设在面板上），没在计时时是透明的 */
-.timer { display: flex; flex-direction: column; gap: 12px; background-image: linear-gradient(var(--c, transparent), var(--c, transparent)); background-size: 100% 6px; background-position: top; background-repeat: no-repeat; background-origin: border-box; transition: background-color .2s, border-color .2s; }
+.timer { display: flex; flex-direction: column; justify-content: center; gap: 12px; background-image: linear-gradient(var(--c, transparent), var(--c, transparent)); background-size: 100% 6px; background-position: top; background-repeat: no-repeat; background-origin: border-box; transition: background-color .2s, border-color .2s; }
 .timer.running { border-top-color: var(--c); background-color: color-mix(in srgb, var(--c) 7%, var(--card)); }
 .timer-info { min-width: 0; }
 .timer-label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
-.timer-name { margin-top: 2px; font-size: 17px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+/* 事项名最多两行：卡片是正方形、放不下更长的，完整名称在 title 里（脚本设的） */
+.timer-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 2px; font-size: 17px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .timer.idle .timer-name { font-weight: 400; color: var(--muted); }
 .timer-clock { font-family: var(--font-num); font-size: 64px; font-weight: 600; font-stretch: semi-condensed; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
 .timer-clock.idle { color: var(--faint); }
@@ -86,23 +92,24 @@ main { flex: 1; min-width: 0; padding: 24px 28px 48px; }
 .live-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c, currentColor); animation: blink 1.2s ease-in-out infinite; }
 @keyframes blink { 50% { opacity: .25; } }
 
-/* 事项：一行一条（色点｜名称 …… 今日时长｜操作），悬停 / 计时中才有底色 */
-.add-item { display: flex; gap: 8px; margin-bottom: 12px; }
+/* 事项：多列、先竖排——一列排满再排下一列（每列几行由 layoutItems() 按剩余高度算，写在 grid-template-rows 上）。一行一条（色点｜名称 …… 操作），悬停 / 计时中才有底色；
+   当天各事项的时长在饼图卡里有了，这里不再重复 */
+.add-item { display: flex; gap: 8px; margin-bottom: 12px; max-width: 300px; } /* 卡片变宽了，输入框不用跟着拉那么长 */
 .add-item input { flex: 1; min-width: 0; }
-.items { display: flex; flex-direction: column; gap: 2px; }
-.item { display: grid; grid-template-columns: 10px minmax(0, 1fr) max-content max-content max-content; column-gap: 10px; align-items: center; padding: 6px 6px 6px 12px; border-radius: 10px; cursor: pointer; transition: background .15s, color .15s; }
+.items { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); grid-auto-flow: column; gap: 2px 8px; }
+.item { display: grid; grid-template-columns: 10px minmax(0, 1fr) max-content max-content; column-gap: 10px; align-items: center; padding: 6px 6px 6px 12px; border-radius: 10px; cursor: pointer; transition: background .15s, color .15s; }
 .item:hover { background: var(--soft); }
 .item.active { background: var(--primary-soft); background: color-mix(in srgb, var(--c) 14%, var(--card)); } /* 正在计时的事项：事项色的浅底（--c 由脚本内联在行上）；前一条是不支持 color-mix 时的兜底 */
 .item.active:hover { background: var(--primary-soft); background: color-mix(in srgb, var(--c) 20%, var(--card)); }
 .item.active .item-name { font-weight: 700; }
 .item .dot { grid-column: 1; grid-row: 1; }
 .item .item-name { grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.item .item-today { grid-column: 3; grid-row: 1; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .item button.icon { grid-row: 1; }
-.item button.icon:nth-of-type(1) { grid-column: 4; }
-.item button.icon:nth-of-type(2) { grid-column: 5; }
+.item button.icon:nth-of-type(1) { grid-column: 3; }
+.item button.icon:nth-of-type(2) { grid-column: 4; }
 .item.editing { cursor: default; }
-.item input.item-name { padding: 4px 8px; }
+.item input.item-name { padding: 2px 6px; } /* 不撑高所在行 */
+.item.editing button.icon { display: none; } /* 列变窄了：重命名时让输入框占满这一行的宽度 */
 
 /* 行内操作按钮：悬停到所在行才出现（触屏常显）；删除悬停变红，其余变墨色 */
 button.icon { visibility: hidden; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 0; background: transparent; color: var(--muted); padding: 0; border-radius: 6px; }
@@ -193,7 +200,6 @@ button.icon[data-action="del"]:hover { background: var(--danger); color: #fff; }
 .chart-box h3 { margin: 0 0 8px; font-size: 15px; line-height: 1.4; font-weight: 700; }
 canvas { display: block; width: 100%; height: 280px; }
 #pieChart { height: 320px; max-width: 880px; margin: 0 auto; cursor: default; }
-#homePie { height: 300px; max-width: 760px; margin: 0 auto; cursor: default; }
 /* 图表标题旁的范围说明（主页饼图的日期、统计饼图当前统计的范围、折线图的粒度） */
 h2 .scope, h3 .scope { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
 h3 button.back { margin-left: 8px; vertical-align: middle; }
@@ -206,6 +212,18 @@ h3 button.back { margin-left: 8px; vertical-align: middle; }
 .legend .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .legend .val { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .legend .pct { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 主页的饼图卡（计时器和时间线之间的一块，高度 = 计时器正方形的边长）：第一行标题 + 总计，下面左边饼图、右边图例。
+   卡片矮，高度是瓶颈，图例放右边几乎不占饼图的大小；事项多时图例内部滚动。卡片不够宽（窄窗口，内容宽不足 392px）时藏掉图例、饼图占满——数字看悬浮提示和统计看板 */
+.home-pie { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) max-content; grid-template-rows: auto minmax(0, 1fr); gap: 8px 12px; }
+.home-pie h2 { grid-column: 1; grid-row: 1; min-width: 0; margin: 0; align-self: baseline; }
+.home-pie .pie-total { grid-column: 2; grid-row: 1; margin: 0; text-align: right; white-space: nowrap; align-self: baseline; }
+.home-pie .pie-total b { font-size: 16px; }
+#homePie { grid-column: 1; grid-row: 2; height: 100%; cursor: default; }
+.home-pie .legend { grid-column: 2; grid-row: 2; width: 230px; margin-top: 0; min-height: 0; overflow-y: auto; align-content: start; } /* 230px = 图例一列的最小宽度；行不拉伸，不然只有一行时悬停底色会铺满整块 */
+@container (max-width: 391px) {
+  .home-pie .legend { display: none; }
+  #homePie { grid-column: 1 / -1; }
+}
 /* 表格贴着卡片下沿通栏铺开（负外边距抵消卡片内边距），只有顶上一条分隔线 */
 .table-wrap { overflow: auto; max-height: 360px; margin: 20px -20px 0; border-top: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius); }
 .table-wrap .empty { padding: 36px 20px; }
@@ -232,7 +250,6 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
 }
 @media (max-width: 1000px) {
   .home { grid-template-columns: 1fr; } /* 窄屏：时间线挪到下方通栏 */
-  .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 }
 @media (max-width: 860px) {
   .app { flex-direction: column; }
@@ -244,7 +261,14 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   .side-foot { margin: 0 0 0 auto; flex-direction: row; flex-wrap: wrap; gap: 4px; }
   .side-title { display: none; }
   main { padding: 14px; }
-  .home-main { grid-template-columns: 1fr; }
+  /* 左栏不再撑满一屏：计时器、饼图、事项上下排，各按内容高；事项单列；饼图 240px 高，图例回到饼图下方 */
+  .home-main { min-height: 0; }
+  .home-top { flex-direction: column; height: auto; }
+  .home-top > .timer { width: auto; height: auto; }
+  .home-pie { flex: none; height: auto; grid-template-rows: auto 240px auto; }
+  #homePie { grid-column: 1 / -1; }
+  .home-pie .legend { display: grid; grid-column: 1 / -1; grid-row: 3; width: auto; overflow: visible; }
+  .items { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
   .kpis { grid-template-columns: repeat(2, 1fr); gap: 16px 0; }
   .kpi:nth-child(odd) { padding-left: 0; border-left: 0; }
 }
@@ -277,32 +301,35 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     <!-- 主页 -->
     <section class="view" id="view-home">
       <div class="home">
-        <div class="home-main">
-          <section class="card timer idle" id="timerCard">
-            <div class="timer-info">
-              <div class="timer-label" id="timerLabel">未在计时</div>
-              <div class="timer-name" id="timerName">点击事项开始计时</div>
-              <input id="runningNote" maxlength="100" placeholder="备注（可选），如：背单词30min" hidden>
-            </div>
-            <div class="timer-clock idle" id="timerClock">00:00:00</div>
-            <button id="stopBtn" disabled>结束</button>
-          </section>
+        <div class="home-main" id="homeMain">
+          <!-- 上面一排：计时器是正方形，饼图卡撑满它和时间线之间的空间 -->
+          <div class="home-top" id="homeTop">
+            <section class="card timer idle" id="timerCard">
+              <div class="timer-info">
+                <div class="timer-label" id="timerLabel">未在计时</div>
+                <div class="timer-name" id="timerName">点击事项开始计时</div>
+                <input id="runningNote" maxlength="100" placeholder="备注（可选），如：背单词30min" hidden>
+              </div>
+              <div class="timer-clock idle" id="timerClock">00:00:00</div>
+              <button id="stopBtn" disabled>结束</button>
+            </section>
 
-          <section class="card">
+            <!-- 时间线所选日期的各事项占比（饼图由脚本画在画布上） -->
+            <section class="card home-pie">
+              <h2>当日各事项占比<span class="scope" id="homePieDate"></span></h2>
+              <canvas id="homePie"></canvas>
+              <div class="pie-total" id="homePieTotal"></div>
+              <div class="legend" id="homePieLegend"></div>
+            </section>
+          </div>
+
+          <section class="card home-items" id="itemsCard">
             <h2>事项</h2>
             <div class="add-item">
               <input id="newItem" placeholder="新事项，如：Java语法" maxlength="30">
               <button id="addBtn">添加</button>
             </div>
             <div class="items" id="itemList"></div>
-          </section>
-
-          <!-- 时间线所选日期的各事项占比（饼图由脚本画在画布上） -->
-          <section class="card home-pie">
-            <h2>当日各事项占比<span class="scope" id="homePieDate"></span></h2>
-            <canvas id="homePie"></canvas>
-            <div class="pie-total" id="homePieTotal"></div>
-            <div class="legend" id="homePieLegend"></div>
           </section>
         </div>
 
@@ -458,7 +485,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     : state.sessions;
 
   // ---------- DOM ----------
-  const itemList = $('#itemList'), newItem = $('#newItem'), timerCard = $('#timerCard'), timerName = $('#timerName'),
+  const itemList = $('#itemList'), itemsCard = $('#itemsCard'), homeMain = $('#homeMain'), homeTop = $('#homeTop'), newItem = $('#newItem'), timerCard = $('#timerCard'), timerName = $('#timerName'),
     timerLabel = $('#timerLabel'), timerClock = $('#timerClock'), stopBtn = $('#stopBtn'), runningNote = $('#runningNote'), tlDate = $('#tlDate'), tlList = $('#tlList'),
     tlTotal = $('#tlTotal'), addEntryBtn = $('#addEntryBtn'), kpis = $('#kpis'), tableWrap = $('#tableWrap'), lineTitle = $('#lineTitle'),
     pieCanvas = $('#pieChart'), pieTotal = $('#pieTotal'), pieLegend = $('#pieLegend'), pieScope = $('#pieScope'), pieBack = $('#pieBack'),
@@ -780,18 +807,35 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   }
 
   function renderItems() {
-    const today0 = startOfDay(Date.now());
-    const today = itemTotals(clippedSessions(today0, addDays(today0, 1)));
     itemList.innerHTML = state.items.map(it => {
       const active = state.running && state.running.itemId === it.id;
       return `<div class="item${active ? ' active' : ''}" data-id="${it.id}" title="点击开始计时" style="--c:${it.color}">
         <span class="dot" style="background:${it.color}"></span>
         <span class="item-name">${esc(it.name)}</span>
-        ${today.has(it.id) ? `<span class="item-today">今日 ${fmtDur(today.get(it.id))}</span>` : ''}
         <button class="icon" data-action="edit" title="重命名" aria-label="重命名">${ICON_EDIT}</button>
         <button class="icon" data-action="del" title="删除事项" aria-label="删除事项">${ICON_DEL}</button>
       </div>`;
     }).join('') || '<div class="empty">还没有事项<br><span class="hint">在上方输入名称，点「添加」</span></div>';
+    layoutItems();
+  }
+
+  // 事项列表先竖排：一列排满再排下一列。列数由样式按宽度定（auto-fill），这里只定行数（grid-template-rows）：
+  // 取「左栏一屏的高度里，列表区放得下的行数」——左栏至少一屏高（min-height），减去上面一排、卡片间距和卡片里列表以外的部分（标题、输入行、内边距）；
+  // 事项多到所有列都排不下时再加行，卡片跟着变高、页面滚动。只按这些量算、不看列表当前的高度，窗口缩小或删掉事项后才会正确回缩
+  function layoutItems() {
+    if (getComputedStyle(itemList).gridAutoFlow !== 'column') { itemList.style.gridTemplateRows = ''; return; } // 窄屏是单列上下排，不用算
+    if (homeView.hidden) return; // 主页隐藏时量不到尺寸，切回来时再排（route）
+    const n = state.items.length;
+    itemList.style.gridTemplateRows = `repeat(${Math.max(1, n)}, auto)`; // 先排成单列再量：行数不够时多出来的事项会挤出一个隐式列，这时读到的列数会偏大
+    const cs = getComputedStyle(itemList);
+    const cols = Math.max(1, cs.gridTemplateColumns.split(' ').length), rowGap = parseFloat(cs.rowGap) || 0;
+    const row = itemList.querySelector('.item');
+    const above = itemList.getBoundingClientRect().top - itemsCard.getBoundingClientRect().top; // 卡片上沿到列表上沿
+    const card = getComputedStyle(itemsCard);
+    const listH = (parseFloat(getComputedStyle(homeMain).minHeight) || 0) - homeTop.offsetHeight - (parseFloat(getComputedStyle(homeMain).rowGap) || 0)
+      - above - (parseFloat(card.paddingBottom) || 0) - (parseFloat(card.borderBottomWidth) || 0);
+    const fit = row ? Math.floor((listH + rowGap) / (row.offsetHeight + rowGap)) : 1; // n 行占 n × 行高 + (n − 1) × 行间距
+    itemList.style.gridTemplateRows = `repeat(${Math.max(1, fit, Math.ceil(n / cols))}, auto)`;
   }
 
   function renderTimer() {
@@ -802,6 +846,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     stopBtn.disabled = !r;
     timerLabel.innerHTML = r ? '<i class="live-dot"></i>计时中' : '未在计时';
     timerName.textContent = r ? itemById(r.itemId).name : '点击事项开始计时';
+    timerName.title = r ? itemById(r.itemId).name : ''; // 名称超过两行被截断时，悬停能看到完整的
     runningNote.hidden = !r;
     runningNote.value = r ? (r.note || '') : '';
     tick();
@@ -980,7 +1025,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     const { ctx, w, h } = c;
     const data = P.data;
     const total = data.reduce((a, d) => a + d.ms, 0);
-    const labeled = data.length > 0 && w >= 400; // 画布够宽才画引导线标签（窄屏看下方的图例）
+    const labeled = data.length > 0 && w >= P.labelW; // 画布够宽才画引导线标签（不够宽看图例）
     const pad = labeled ? Math.min(160, w * 0.3) : 10; // 两侧留给标签的宽度
     const cx = w / 2, cy = h / 2;
     const R = labeled ? Math.min(h / 2 - 28, (w - 2 * pad) / 2) : Math.min(h / 2 - 14, w / 2 - 14);
@@ -1050,9 +1095,10 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     }
   }
 
-  // 饼图实例（统计看板、主页各一个）：data 是 [{ item, ms }]，geom 记着每个扇区的角度，用来判断鼠标落在哪个扇区
-  function createPie(canvas, legend, totalEl) {
-    const P = { canvas, legend, totalEl, data: [], hover: -1, geom: { cx: 0, cy: 0, R: 0, total: 0, slices: [] } };
+  // 饼图实例（统计看板、主页各一个）：data 是 [{ item, ms }]，geom 记着每个扇区的角度，用来判断鼠标落在哪个扇区。
+  // labelW 是画引导线标签需要的最小画布宽度（画布窄于它就只画饼图，数字看图例）
+  function createPie(canvas, legend, totalEl, labelW) {
+    const P = { canvas, legend, totalEl, labelW: labelW || 400, data: [], hover: -1, geom: { cx: 0, cy: 0, R: 0, total: 0, slices: [] } };
     P.draw = () => drawPie(P);
     // 换一份数据：取消悬浮高亮，重写总计和图例（HTML 列表，名字不会被挤掉）
     P.render = data => {
@@ -1091,7 +1137,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     legend.addEventListener('mouseleave', () => { P.setHover(-1); hideTip(); });
     return P;
   }
-  const statsPie = createPie(pieCanvas, pieLegend, pieTotal), homePie = createPie(homePieCanvas, homePieLegend, homePieTotal);
+  const statsPie = createPie(pieCanvas, pieLegend, pieTotal), homePie = createPie(homePieCanvas, homePieLegend, homePieTotal, 560); // 主页的画布又矮又窄，开标签会把饼图压得很小
 
   // 折线图：横轴为时间桶，纵轴为总时长
   function drawLine() {
@@ -1207,7 +1253,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     document.querySelectorAll('.nav-item').forEach(a => a.classList.toggle('on', a.dataset.view === view));
     hideTip();
     if (view === 'stats') renderStats(); // 隐藏时画布没有尺寸，显示出来再画
-    else renderHomePie();
+    else { renderHomePie(); layoutItems(); } // 主页隐藏期间事项列表没重排（量不到尺寸），显示出来再排
     window.scrollTo(0, 0);
   }
 
@@ -1254,6 +1300,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   $('#nextDay').onclick = () => shiftDate(1);
   $('#todayBtn').onclick = () => goDate(dayKey(Date.now()));
   window.addEventListener('hashchange', route);
+  window.addEventListener('resize', layoutItems); // 左栏一屏的高度、上面一排的高度、事项列表的列数都可能变了
 
   function syncRangeControls() {
     quickSel.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.preset === ui.preset));
