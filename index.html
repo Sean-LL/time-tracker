@@ -195,16 +195,32 @@ button.icon[data-action="del"]:hover { background: var(--danger); color: #fff; }
 .kpi:first-child { padding-left: 0; border-left: 0; }
 .kpi .v { font-family: var(--font-num); font-size: 30px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .kpi .l { font-size: 12px; color: var(--muted); margin-top: 2px; }
-.charts { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
+/* container-type 是给下面饼图块的容器查询用的（.charts 不足 480px 时图例回到饼图下方；查询选不中容器自己，所以设在饼图块的上一级） */
+.charts { container-type: inline-size; display: grid; grid-template-columns: 1fr; gap: 20px; }
 .chart-box { min-width: 0; }
 .chart-box h3 { margin: 0 0 8px; font-size: 15px; line-height: 1.4; font-weight: 700; }
 canvas { display: block; width: 100%; height: 280px; }
-#pieChart { height: 320px; max-width: 880px; margin: 0 auto; cursor: default; }
+/* 折线图块：画布撑满标题以下（并排时块被拉到和饼图块等高，画布跟着变高，最低 280px） */
+.line-box { display: flex; flex-direction: column; }
+#lineChart { flex: 1 1 0; min-height: 280px; height: auto; }
+/* 统计看板的饼图块，结构同主页的饼图卡（.home-pie）：第一行标题 + 总计，下面左边饼图、右边图例（固定一列宽 230px，事项多时内部滚动）。
+   画布那一行的高度是定值，块的高度不随图例条数变，折线图块才好和它等高；.charts 不够宽（不足 480px）时图例回到饼图下方 */
+.pie-box { display: grid; grid-template-columns: minmax(0, 1fr) max-content; grid-template-rows: auto 320px; gap: 8px 12px; }
+.pie-box h3 { grid-column: 1; grid-row: 1; min-width: 0; margin: 0; align-self: baseline; }
+.pie-box .pie-total { grid-column: 2; grid-row: 1; align-self: baseline; }
+#pieChart { grid-column: 1; grid-row: 2; height: 100%; cursor: default; }
+.pie-box .legend { grid-column: 2; grid-row: 2; width: 230px; grid-template-columns: minmax(0, 1fr); min-height: 0; overflow-y: auto; margin-top: 0; align-content: start; } /* 固定一列：列宽跟着可用宽度走，出了竖向滚动条也不会横向溢出 */
+@container (max-width: 479px) {
+  .pie-box { grid-template-rows: auto 280px auto; }
+  #pieChart, .pie-box .legend { grid-column: 1 / -1; }
+  .pie-box .legend { grid-row: 3; width: auto; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); overflow: visible; } /* 回到饼图下方：通栏、多列、不滚动 */
+}
 /* 图表标题旁的范围说明（主页饼图的日期、统计饼图当前统计的范围、折线图的粒度） */
 h2 .scope, h3 .scope { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
 h3 button.back { margin-left: 8px; vertical-align: middle; }
-.pie-total { margin-top: 4px; text-align: center; font-size: 13px; color: var(--muted); }
-.pie-total b { margin-left: 6px; font-family: var(--font-num); font-size: 22px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+/* 总计放在饼图卡标题行的右侧（主页、统计看板同一套） */
+.pie-total { text-align: right; white-space: nowrap; font-size: 13px; color: var(--muted); }
+.pie-total b { margin-left: 6px; font-family: var(--font-num); font-size: 16px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 /* 图例像一张小表：色点｜名称｜时长｜占比，后两列右对齐 */
 .legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 12px; margin-top: 8px; font-size: 12px; }
 .legend .row { display: grid; grid-template-columns: 10px minmax(0, 1fr) max-content 3.2em; align-items: center; gap: 8px; min-width: 0; padding: 4px 8px; border-radius: 6px; }
@@ -216,8 +232,7 @@ h3 button.back { margin-left: 8px; vertical-align: middle; }
    卡片矮，高度是瓶颈，图例放右边几乎不占饼图的大小；事项多时图例内部滚动。卡片不够宽（窄窗口，内容宽不足 392px）时藏掉图例、饼图占满——数字看悬浮提示和统计看板 */
 .home-pie { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) max-content; grid-template-rows: auto minmax(0, 1fr); gap: 8px 12px; }
 .home-pie h2 { grid-column: 1; grid-row: 1; min-width: 0; margin: 0; align-self: baseline; }
-.home-pie .pie-total { grid-column: 2; grid-row: 1; margin: 0; text-align: right; white-space: nowrap; align-self: baseline; }
-.home-pie .pie-total b { font-size: 16px; }
+.home-pie .pie-total { grid-column: 2; grid-row: 1; align-self: baseline; }
 #homePie { grid-column: 1; grid-row: 2; height: 100%; cursor: default; }
 .home-pie .legend { grid-column: 2; grid-row: 2; width: 230px; margin-top: 0; min-height: 0; overflow-y: auto; align-content: start; } /* 230px = 图例一列的最小宽度；行不拉伸，不然只有一行时悬停底色会铺满整块 */
 @container (max-width: 391px) {
@@ -244,9 +259,10 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
 #toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px); background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0, 0, 0, .12); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 11; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-@media (min-width: 1500px) { /* 很宽的屏幕上两张图并排 */
+@media (min-width: 1500px) { /* 很宽的屏幕上两张图并排：左折线图、右饼图，同一行等高（饼图画布矮一点，两块才是扁的长方形） */
   .charts { grid-template-columns: 1fr 1fr; gap: 28px; }
   .chart-box + .chart-box { padding-left: 28px; border-left: 1px solid var(--border); }
+  .pie-box { grid-template-rows: auto 280px; }
 }
 @media (max-width: 1000px) {
   .home { grid-template-columns: 1fr; } /* 窄屏：时间线挪到下方通栏 */
@@ -394,14 +410,15 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
       </header>
       <div class="kpis" id="kpis"></div>
       <section class="card">
+        <!-- 两张图块：左折线图、右饼图（窄窗口上下排）；饼图块的结构同主页的饼图卡——第一行标题 + 总计，下面左边饼图、右边图例 -->
         <div class="charts">
-          <div class="chart-box">
+          <div class="chart-box line-box"><h3 id="lineTitle">总时长趋势</h3><canvas id="lineChart"></canvas></div>
+          <div class="chart-box pie-box">
             <h3>各事项占比<span class="scope" id="pieScope"></span><button class="small back" id="pieBack" hidden>取消选择</button></h3>
             <canvas id="pieChart"></canvas>
             <div class="pie-total" id="pieTotal"></div>
             <div class="legend" id="pieLegend"></div>
           </div>
-          <div class="chart-box"><h3 id="lineTitle">总时长趋势</h3><canvas id="lineChart"></canvas></div>
         </div>
         <div class="table-wrap" id="tableWrap"></div>
       </section>
