@@ -195,16 +195,19 @@ button.icon[data-action="del"]:hover { background: var(--danger); color: #fff; }
 .kpi:first-child { padding-left: 0; border-left: 0; }
 .kpi .v { font-family: var(--font-num); font-size: 30px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .kpi .l { font-size: 12px; color: var(--muted); margin-top: 2px; }
-/* container-type 是给下面饼图块的容器查询用的（.charts 不足 480px 时图例回到饼图下方；查询选不中容器自己，所以设在饼图块的上一级） */
-.charts { container-type: inline-size; display: grid; grid-template-columns: 1fr; gap: 20px; }
+/* 统计看板的三张卡片：折线图、饼图、表格，卡片之间留空隙；很宽的屏幕上两张图左右并排、等高，表格通栏（见下方 1500px 的媒体查询） */
+.stats-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.chart-card { display: flex; flex-direction: column; }
+.chart-card > .chart-box { flex: 1 1 auto; } /* 两张图卡等高时，矮的那张里的图块跟着撑满卡片 */
 .chart-box { min-width: 0; }
 .chart-box h3 { margin: 0 0 8px; font-size: 15px; line-height: 1.4; font-weight: 700; }
 canvas { display: block; width: 100%; height: 280px; }
-/* 折线图块：画布撑满标题以下（并排时块被拉到和饼图块等高，画布跟着变高，最低 280px） */
+/* 折线图块：画布撑满标题以下（并排时卡片被拉到和饼图卡等高，画布跟着变高，最低 280px） */
 .line-box { display: flex; flex-direction: column; }
 #lineChart { flex: 1 1 0; min-height: 280px; height: auto; }
 /* 统计看板的饼图块，结构同主页的饼图卡（.home-pie）：第一行标题 + 总计，下面左边饼图、右边图例（固定一列宽 230px，事项多时内部滚动）。
-   画布那一行的高度是定值，块的高度不随图例条数变，折线图块才好和它等高；.charts 不够宽（不足 480px）时图例回到饼图下方 */
+   画布那一行的高度是定值，卡片的高度不随图例条数变，折线图卡才好和它等高；饼图卡不够宽（内容宽不足 480px）时图例回到饼图下方 */
+.pie-card { container-type: inline-size; } /* 容器查询选不中容器自己，所以设在饼图块的上一级（卡片）上 */
 .pie-box { display: grid; grid-template-columns: minmax(0, 1fr) max-content; grid-template-rows: auto 320px; gap: 8px 12px; }
 .pie-box h3 { grid-column: 1; grid-row: 1; min-width: 0; margin: 0; align-self: baseline; }
 .pie-box .pie-total { grid-column: 2; grid-row: 1; align-self: baseline; }
@@ -239,8 +242,9 @@ h3 button.back { margin-left: 8px; vertical-align: middle; }
   .home-pie .legend { display: none; }
   #homePie { grid-column: 1 / -1; }
 }
-/* 表格贴着卡片下沿通栏铺开（负外边距抵消卡片内边距），只有顶上一条分隔线 */
-.table-wrap { overflow: auto; max-height: 360px; margin: 20px -20px 0; border-top: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius); }
+/* 表格卡没有内边距：表格贴着卡片边缘铺开（首列 / 表头自带 20px / 12px 的留白），卡片把滚动内容裁在圆角里 */
+.table-card { padding: 0; overflow: hidden; }
+.table-wrap { overflow: auto; max-height: 360px; }
 .table-wrap .empty { padding: 36px 20px; }
 table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
 th, td { padding: 7px 12px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -259,9 +263,9 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
 #toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px); background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0, 0, 0, .12); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 11; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-@media (min-width: 1500px) { /* 很宽的屏幕上两张图并排：左折线图、右饼图，同一行等高（饼图画布矮一点，两块才是扁的长方形） */
-  .charts { grid-template-columns: 1fr 1fr; gap: 28px; }
-  .chart-box + .chart-box { padding-left: 28px; border-left: 1px solid var(--border); }
+@media (min-width: 1500px) { /* 很宽的屏幕上两张图并排：左折线图、右饼图，同一行等高（饼图画布矮一点，两张卡才是扁的长方形），表格卡通栏 */
+  .stats-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .table-card { grid-column: 1 / -1; }
   .pie-box { grid-template-rows: auto 280px; }
 }
 @media (max-width: 1000px) {
@@ -409,19 +413,23 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
         </div>
       </header>
       <div class="kpis" id="kpis"></div>
-      <section class="card">
-        <!-- 两张图块：左折线图、右饼图（窄窗口上下排）；饼图块的结构同主页的饼图卡——第一行标题 + 总计，下面左边饼图、右边图例 -->
-        <div class="charts">
+      <!-- 三张卡片：折线图、饼图（很宽的屏幕上左右并排、等高）、表格通栏；饼图卡的结构同主页的饼图卡——第一行标题 + 总计，下面左边饼图、右边图例 -->
+      <div class="stats-grid">
+        <section class="card chart-card">
           <div class="chart-box line-box"><h3 id="lineTitle">总时长趋势</h3><canvas id="lineChart"></canvas></div>
+        </section>
+        <section class="card chart-card pie-card">
           <div class="chart-box pie-box">
             <h3>各事项占比<span class="scope" id="pieScope"></span><button class="small back" id="pieBack" hidden>取消选择</button></h3>
             <canvas id="pieChart"></canvas>
             <div class="pie-total" id="pieTotal"></div>
             <div class="legend" id="pieLegend"></div>
           </div>
-        </div>
-        <div class="table-wrap" id="tableWrap"></div>
-      </section>
+        </section>
+        <section class="card table-card">
+          <div class="table-wrap" id="tableWrap"></div>
+        </section>
+      </div>
     </section>
   </main>
 </div>
