@@ -36,6 +36,7 @@ button.small { padding: 4px 10px; font-size: 12px; }
 button svg { flex: none; }
 input, select { font: inherit; color: inherit; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; background: var(--card); }
 input::placeholder { color: var(--faint); }
+input[type=checkbox] { width: 15px; height: 15px; padding: 0; margin: 0; accent-color: var(--primary); } /* 复选框不要输入框的边框和内边距 */
 input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
@@ -124,7 +125,8 @@ button.icon[data-action="del"]:hover { background: var(--danger); color: #fff; }
 .tl-nav { display: flex; align-items: center; gap: 4px; flex-basis: 100%; }
 .tl-title { margin: 0; }
 .tl-tools { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.tl-date { flex: 1; min-width: 0; font-family: var(--font-num); font-size: 17px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl-date { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; font-family: var(--font-num); font-size: 17px; font-weight: 600; line-height: 1.3; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl-date .tl-note { font-family: var(--font); font-size: 12px; font-weight: 400; color: var(--muted); } /* 每日起点不是 0 点时，在日期下面一行说明（这一栏不宽，放在日期后面会把按钮挤出去） */
 /* 日期导航：无边框的小按钮，悬停才有底色 */
 .tl-nav button { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 8px; border-color: transparent; background: transparent; color: var(--muted); }
 .tl-nav button:hover { background: var(--soft); color: var(--text); }
@@ -165,6 +167,7 @@ button.icon[data-action="del"]:hover { background: var(--danger); color: #fff; }
 .edit-form input, .edit-form select { padding: 4px 8px; font-size: 13px; }
 .edit-form input[type=date] { width: 132px; }
 .edit-form input[type=time] { width: 96px; }
+.edit-form input[type=number] { width: 96px; }
 .edit-form .note-field input { flex: 1; min-width: 0; }
 .edit-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 @media (max-width: 640px) { .modal { padding: 10px; } .edit-form { grid-template-columns: minmax(0, 1fr); } }
@@ -313,6 +316,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
       <button id="exportBtn">导出 JSON</button>
       <button id="csvBtn">导出 CSV</button>
       <button id="demoBtn">载入示例数据</button>
+      <button id="settingsBtn">设置</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
     </div>
   </aside>
@@ -401,7 +405,6 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
           <label><span>粒度</span>
             <select id="granSel">
               <option value="auto">自动</option>
-              <option value="hour">小时</option>
               <option value="day">天</option>
               <option value="week">周</option>
               <option value="month">月</option>
@@ -409,6 +412,8 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
               <option value="custom">自定义</option>
             </select>
           </label>
+          <!-- 预览模式：默认不计入今天（今天还没过完）；勾上后假定今天不会再增加新的记录，把今天也算进来 -->
+          <label title="今天还没过完，默认不计入统计。预览模式假定今天不会再增加新的记录，把今天也算进来"><input type="checkbox" id="previewChk"><span>预览今天</span></label>
           <label id="customDaysWrap" hidden><span>每</span> <input type="number" id="customDays" value="7" min="1" max="365" style="width:70px"> <span>天</span></label>
         </div>
       </header>
@@ -442,6 +447,21 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     <form id="editForm" class="edit-form" autocomplete="off"></form>
   </div>
 </div>
+<!-- 设置：每日起点（之前的时间算作前一天）和各粒度的达标标准（标准线） -->
+<div class="modal" id="settingsModal" hidden>
+  <div class="card modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle">设置</h2>
+    <form id="settingsForm" class="edit-form" autocomplete="off">
+      <label><span>每日起点</span><input type="time" id="dayStartInput" required> <span>之前算前一天</span></label>
+      <label><span>标准 · 每天</span><input type="number" id="goalDay" min="0" step="1" required> <span>分钟</span></label>
+      <label><span>标准 · 每周</span><input type="number" id="goalWeek" min="0" step="0.5" required> <span>小时</span></label>
+      <label><span>标准 · 每月</span><input type="number" id="goalMonth" min="0" step="0.5" required> <span>小时</span></label>
+      <label><span>标准 · 每年</span><input type="number" id="goalYear" min="0" step="0.5" required> <span>小时</span></label>
+      <span class="muted" style="font-size:12px">自定义粒度（每 n 天）的标准是 n × 每天</span>
+      <span class="edit-actions"><button type="button" data-action="cancel">取消</button><button type="submit" class="primary">保存</button></span>
+    </form>
+  </div>
+</div>
 
 <script>
 (() => {
@@ -454,13 +474,20 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   const roundMin = ts => Math.round(ts / MIN) * MIN; // 取整到分钟
   const fmtClock = ts => { const d = new Date(ts); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
   const hmToMin = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; }; // "09:05" → 545
-  const dayKey = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
-  const startOfDay = ts => { const d = new Date(ts); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+  // 日期：calKey 是自然日期；dayKey 是时间戳归属的那一天。一天从「每日起点」开始（默认 5 点，见 state.settings），起点早于它的记录算前一天。
+  // dayOffset 是每日起点距 0 点的时长：时间戳先减去它、取自然日 0 点、再加回来，就是归属这一天的起点
+  const calKey = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+  const dayOffset = () => state.settings.dayStart * MIN;
+  const startOfDay = ts => { const d = new Date(ts - dayOffset()); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() + dayOffset(); };
+  const dayKey = ts => calKey(startOfDay(ts));
   const addDays = (ts, n) => { const d = new Date(ts); d.setDate(d.getDate() + n); return startOfDay(d); };
-  const dayDiff = (from, ts) => Math.round((startOfDay(ts) - from) / DAY); // from 为某天 0 点
-  const parseDay = key => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d); };
+  const dayDiff = (from, ts) => Math.round((startOfDay(ts) - from) / DAY); // from 为某一天的起点
+  const parseDay = key => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d); }; // 日期 key → 自然日 0 点
+  const dayStartOf = key => parseDay(key).getTime() + dayOffset(); // 日期 key → 这一天的起点
+  const dayStartClock = () => { const m = state.settings.dayStart; return `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`; };
   const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
-  const fmtDay = ts => `${dayKey(ts)} 周${WEEKDAYS[new Date(ts).getDay()]}`;
+  // 星期几按归属的那一天算：凌晨开始的记录日期是前一天，星期也得是前一天的
+  const fmtDay = ts => { const d = new Date(startOfDay(ts)); return `${dayKey(d)} 周${WEEKDAYS[d.getDay()]}`; };
   const md = ts => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()}`; };
   const rangeText = (start, end) => startOfDay(start) === startOfDay(end - 1) ? fmtDay(start) : `${dayKey(start)} ~ ${dayKey(end - 1)}`;
   const fmtDur = ms => { let m = Math.round(ms / MIN); const h = Math.floor(m / 60); m %= 60; return h ? (m ? `${h}h${m}m` : `${h}h`) : `${m}m`; };
@@ -481,6 +508,8 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   // ---------- 状态 ----------
   const KEY = 'time-tracker-demo-v1';
   const PALETTE = ['#4f8ef7', '#34c77b', '#f5a623', '#e5556c', '#9b6df0', '#2bb3c0', '#f06eaa', '#8bc34a', '#ff8a3d', '#5c6bc0'];
+  // 设置的默认值：每日起点（距 0 点的分钟数）和各粒度的达标标准（分钟，0 表示这一粒度不画标准线）
+  const DEFAULT_SETTINGS = { dayStart: 300, goal: { day: 30, week: 480, month: 1920, year: 24960 } };
 
   // 一条记录：{ id, itemId, start, end, note? }，起止时间是取整到分钟的时间戳
   const makeSession = (itemId, start, end, note) => { const s = { id: uid(), itemId, start, end }; if (note) s.note = note; return s; };
@@ -496,15 +525,21 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
       .map(x => { const rec = { id: x.id, itemId: x.itemId, start: x.start, end: x.end }; const note = cleanNote(x.note); if (note) rec.note = note; return rec; })
       .sort((a, b) => a.start - b.start);
     const running = s.running && ids.has(s.running.itemId) && Number.isFinite(s.running.startedAt) ? s.running : null;
-    return { items, sessions, running };
+    // 设置逐项校验，缺的、不对的回落默认值
+    const cs = s.settings && typeof s.settings === 'object' ? s.settings : {}, cg = cs.goal && typeof cs.goal === 'object' ? cs.goal : {};
+    const dayStart = Number.isInteger(cs.dayStart) && cs.dayStart >= 0 && cs.dayStart < 1440 ? cs.dayStart : DEFAULT_SETTINGS.dayStart;
+    const goal = {};
+    for (const g of Object.keys(DEFAULT_SETTINGS.goal)) { const v = cg[g]; goal[g] = Number.isFinite(v) && v >= 0 ? Math.round(v) : DEFAULT_SETTINGS.goal[g]; }
+    return { items, sessions, running, settings: { dayStart, goal } };
   }
   const save = () => localStorage.setItem(KEY, JSON.stringify(state));
   let state = load();
   // edit：时间线里正在编辑 / 新建记录的弹窗草稿 { id: 记录 id 或 'new', sd, st, ed, et, itemId, note }
   // point：折线图上选中的数据点（lineBk.list 的下标），-1 表示没选；选了之后饼图只统计这个时间桶
-  const ui = { date: dayKey(Date.now()), edit: null, preset: '7d', from: '', to: '', gran: 'auto', point: -1 };
+  // preview：预览模式，把今天当作已结束来统计（默认不计入今天）；不持久化
+  const ui = { date: dayKey(Date.now()), edit: null, preset: '7d', from: '', to: '', gran: 'auto', point: -1, preview: false };
   const itemById = id => state.items.find(i => i.id === id);
-  // 进行中的计时也参与统计（截至当前时刻）
+  // 进行中的计时，截至当前时刻：主页饼图会算上它，统计看板不算（见 sessionsIn）
   const allSessions = () => state.running
     ? state.sessions.concat({ itemId: state.running.itemId, start: state.running.startedAt, end: Date.now() })
     : state.sessions;
@@ -519,7 +554,8 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     filterBtn = $('#filterBtn'), filterLabel = $('#filterLabel'), filterPop = $('#filterPop'), rangeFilter = $('#rangeFilter'), quickSel = $('#quickSel'),
     fromDate = $('#fromDate'), toDate = $('#toDate'), granSel = $('#granSel'), customDaysWrap = $('#customDaysWrap'),
     customDaysInput = $('#customDays'), importFile = $('#importFile'), editModal = $('#editModal'), editForm = $('#editForm'),
-    editTitle = $('#editTitle');
+    editTitle = $('#editTitle'), previewChk = $('#previewChk'), settingsBtn = $('#settingsBtn'), settingsModal = $('#settingsModal'), settingsForm = $('#settingsForm'),
+    dayStartInput = $('#dayStartInput'), goalDayInput = $('#goalDay'), goalWeekInput = $('#goalWeek'), goalMonthInput = $('#goalMonth'), goalYearInput = $('#goalYear');
 
   // ---------- 业务操作 ----------
   function pickColor() {
@@ -636,14 +672,15 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     let s;
     if (id === 'new') {
       const today = dayKey(Date.now()) === ui.date;
-      const start = today ? roundMin(Date.now()) : parseDay(ui.date).getTime() + 9 * 3600000;
+      const start = today ? roundMin(Date.now()) : Math.max(dayStartOf(ui.date), parseDay(ui.date).getTime() + 9 * 3600000); // 默认当天 09:00（每日起点晚于 9 点时取每日起点）
       const last = state.sessions[state.sessions.length - 1];
       s = { start, end: start + 60 * MIN, itemId: last ? last.itemId : state.items[0].id };
     } else {
       s = state.sessions.find(x => x.id === id);
       if (!s) return;
     }
-    ui.edit = { id, sd: dayKey(s.start), st: fmtClock(s.start), ed: dayKey(s.end), et: fmtClock(s.end), itemId: s.itemId, note: s.note || '' };
+    // 日期用自然日期：保存时是按「日期 + 时刻」拼回时间戳的，用归属日的话凌晨的记录会被挪到前一天
+    ui.edit = { id, sd: calKey(s.start), st: fmtClock(s.start), ed: calKey(s.end), et: fmtClock(s.end), itemId: s.itemId, note: s.note || '' };
     renderEditForm();
   }
 
@@ -713,24 +750,53 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     return { ni, ns };
   }
 
+  // 打开设置弹窗：把当前设置填进表单（标准线：每天填分钟，周 / 月 / 年填小时）
+  function openSettings() {
+    const { goal } = state.settings;
+    dayStartInput.value = dayStartClock();
+    goalDayInput.value = goal.day;
+    goalWeekInput.value = goal.week / 60;
+    goalMonthInput.value = goal.month / 60;
+    goalYearInput.value = goal.year / 60;
+    settingsModal.hidden = false;
+    dayStartInput.focus();
+  }
+
+  function closeSettings() {
+    if (settingsModal.contains(document.activeElement)) document.activeElement.blur(); // 焦点还留在表单里的话先移走
+    settingsModal.hidden = true;
+  }
+
+  // 保存设置：逐项校验，不对的提示并留在弹窗里。改完所有页面重算（每日起点会改变记录归属哪一天）
+  function saveSettings() {
+    const num = (el, unit) => { const v = Number(el.value); return el.value.trim() && Number.isFinite(v) && v >= 0 ? Math.round(v * unit) : NaN; }; // unit：表单里填 1 相当于多少分钟
+    const dayStart = dayStartInput.value ? hmToMin(dayStartInput.value) : NaN;
+    const goal = { day: num(goalDayInput, 1), week: num(goalWeekInput, 60), month: num(goalMonthInput, 60), year: num(goalYearInput, 60) };
+    if (!Number.isInteger(dayStart) || dayStart > 1439 || Object.values(goal).some(Number.isNaN)) return toast('请填写有效的每日起点和标准（不小于 0 的数）');
+    state.settings = { dayStart, goal };
+    save(); closeSettings(); renderAll();
+    toast('已保存设置');
+  }
+
   // ---------- 统计计算 ----------
+  // 筛选范围 [from, to)。本周、本月、本年是完整的周期（之后的日子不画点、不计入，见 renderStats 的统计截止点）
   function getRange() {
     const today = startOfDay(Date.now()), tomorrow = addDays(today, 1), now = new Date(today);
     let from, to;
     switch (ui.preset) {
       case 'today': from = today; to = tomorrow; break;
-      case 'week': from = addDays(today, -((now.getDay() + 6) % 7)); to = Math.min(addDays(from, 7), tomorrow); break;
-      case 'month': from = new Date(now.getFullYear(), now.getMonth(), 1).getTime(); to = Math.min(new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime(), tomorrow); break;
-      case 'year': from = new Date(now.getFullYear(), 0, 1).getTime(); to = Math.min(new Date(now.getFullYear() + 1, 0, 1).getTime(), tomorrow); break;
+      case 'week': from = addDays(today, -((now.getDay() + 6) % 7)); to = addDays(from, 7); break; // 周一到周日
+      case 'month': from = new Date(now.getFullYear(), now.getMonth(), 1).getTime() + dayOffset(); to = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime() + dayOffset(); break;
+      case 'year': from = new Date(now.getFullYear(), 0, 1).getTime() + dayOffset(); to = new Date(now.getFullYear() + 1, 0, 1).getTime() + dayOffset(); break;
       case 'all': {
         const ss = allSessions();
         from = ss.length ? Math.min(...ss.map(s => startOfDay(s.start))) : addDays(today, -6);
-        to = Math.max(tomorrow, ...ss.map(s => addDays(s.end, 1)));
+        to = Math.max(tomorrow, ...ss.map(s => addDays(startOfDay(s.start), 1))); // 记录按起点归属，范围盖到最后一条记录所在的那一天
         break;
       }
       default: { // 自定义日期范围（含起止两天；填反了自动交换）
-        let a = ui.from ? parseDay(ui.from).getTime() : addDays(today, -6);
-        let b = ui.to ? parseDay(ui.to).getTime() : today;
+        let a = ui.from ? dayStartOf(ui.from) : addDays(today, -6);
+        let b = ui.to ? dayStartOf(ui.to) : today;
         if (a > b) [a, b] = [b, a];
         from = a; to = addDays(b, 1);
       }
@@ -744,11 +810,10 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   // 当前筛选范围的文字（如「近7天 12/7 – 12/13」）：饼图标题用；筛选器按钮把两部分分开显示
   const rangeLabel = (from, to) => `${PRESET_NAME[ui.preset]} ${rangeDays(from, to)}`;
 
-  // 截取落在 [from, to) 内的部分；跨天的记录会被拆到各自的日子里
-  function clippedSessions(from, to) {
-    return allSessions()
-      .map(s => ({ itemId: s.itemId, start: Math.max(s.start, from), end: Math.min(s.end, to) }))
-      .filter(s => s.end > s.start);
+  // 起点落在 [from, to) 内的记录，整条计入：记录归属于起点所在的那一天，不拆分、不截取，时间线的合计和这里一致。
+  // live 为 false 时不含进行中的计时（统计看板只算已结束的记录）
+  function sessionsIn(from, to, live = true) {
+    return (live ? allSessions() : state.sessions).filter(s => s.start >= from && s.start < to);
   }
 
   function itemTotals(ss) {
@@ -759,36 +824,31 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   // 有时长的事项按时长从多到少排好（饼图的扇区、表格的列）
   const toPieRows = totals => state.items.filter(it => totals.has(it.id)).map(it => ({ item: it, ms: totals.get(it.id) })).sort((a, b) => b.ms - a.ms);
 
-  // 按粒度把 [from, to) 切成连续的时间桶
+  // 按粒度把 [from, to) 切成连续的时间桶。每种粒度的桶都从每日起点开始（周一是从周一 5 点、1 号是从 1 号 5 点……）；最小粒度是天
   function buildBuckets(from, to, gran, n) {
     const list = [];
     const push = (start, end, label, title) => list.push({ start: Math.max(start, from), end: Math.min(end, to), label, title, total: 0, byItem: new Map() });
     const clipTitle = (label, s, e) => s < from || e > to ? `${label}（${md(Math.max(s, from))} – ${md(addDays(Math.min(e, to), -1))}）` : label;
     let idx;
-    if (gran === 'hour') {
-      for (let d = from; d < to; d = addDays(d, 1)) for (let h = 0; h < 24; h++) {
-        const s = new Date(d); s.setHours(h);
-        push(s.getTime(), s.getTime() + 3600000, `${pad2(h)}:00`, `${md(d)} ${pad2(h)}:00 – ${pad2(h + 1)}:00`);
-      }
-      idx = ts => dayDiff(from, ts) * 24 + new Date(ts).getHours();
-    } else if (gran === 'week') { // 周一为一周起点
+    const off = dayOffset();
+    if (gran === 'week') { // 周一为一周起点
       const mon = addDays(from, -((new Date(from).getDay() + 6) % 7));
       for (let s = mon; s < to; s = addDays(s, 7)) push(s, addDays(s, 7), md(s), rangeText(Math.max(s, from), Math.min(addDays(s, 7), to)));
       idx = ts => Math.floor(dayDiff(mon, ts) / 7);
     } else if (gran === 'month') {
-      const d0 = new Date(from);
-      for (let s = new Date(d0.getFullYear(), d0.getMonth(), 1); s.getTime() < to; s = new Date(s.getFullYear(), s.getMonth() + 1, 1)) {
-        const e = new Date(s.getFullYear(), s.getMonth() + 1, 1), label = `${s.getFullYear()}-${pad2(s.getMonth() + 1)}`;
-        push(s.getTime(), e.getTime(), label, clipTitle(label, s.getTime(), e.getTime()));
+      const d0 = new Date(from - off), y0 = d0.getFullYear(), m0 = d0.getMonth();
+      for (let m = m0, s = new Date(y0, m, 1).getTime() + off; s < to; m++, s = new Date(y0, m, 1).getTime() + off) { // m 是从 from 所在月数起的序号，超过 11 时 new Date 自己进位到下一年的月份
+        const d = new Date(y0, m, 1), e = new Date(y0, m + 1, 1), label = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+        push(d.getTime() + off, e.getTime() + off, label, clipTitle(label, d.getTime() + off, e.getTime() + off));
       }
-      idx = ts => { const d = new Date(ts); return (d.getFullYear() - d0.getFullYear()) * 12 + d.getMonth() - d0.getMonth(); };
+      idx = ts => { const d = new Date(ts - off); return (d.getFullYear() - y0) * 12 + d.getMonth() - m0; };
     } else if (gran === 'year') {
-      const d0 = new Date(from);
-      for (let y = d0.getFullYear(); new Date(y, 0, 1).getTime() < to; y++) {
-        const s = new Date(y, 0, 1).getTime(), e = new Date(y + 1, 0, 1).getTime();
+      const y0 = new Date(from - off).getFullYear();
+      for (let y = y0, s = new Date(y, 0, 1).getTime() + off; s < to; y++, s = new Date(y, 0, 1).getTime() + off) {
+        const e = new Date(y + 1, 0, 1).getTime() + off;
         push(s, e, String(y), clipTitle(String(y), s, e));
       }
-      idx = ts => new Date(ts).getFullYear() - d0.getFullYear();
+      idx = ts => new Date(ts - off).getFullYear() - y0;
     } else { // 天 / 自定义（每 n 天）
       const step = gran === 'custom' ? n : 1;
       for (let s = from; s < to; s = addDays(s, step)) push(s, addDays(s, step), md(s), step === 1 ? fmtDay(s) : rangeText(s, Math.min(addDays(s, step), to)));
@@ -797,20 +857,19 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     return { list, idx };
   }
 
+  // 一条记录整条记进起点所在的那个桶（不按重叠时间分摊到它经过的每个桶）
   function distribute(ss, bk) {
     for (const s of ss) {
-      for (let i = bk.idx(s.start), j = bk.idx(s.end - 1); i <= j; i++) {
-        const b = bk.list[i];
-        const ov = Math.min(s.end, b.end) - Math.max(s.start, b.start);
-        if (ov <= 0) continue;
-        b.total += ov;
-        b.byItem.set(s.itemId, (b.byItem.get(s.itemId) || 0) + ov);
-      }
+      const b = bk.list[bk.idx(s.start)];
+      if (!b) continue;
+      const ms = s.end - s.start;
+      b.total += ms;
+      b.byItem.set(s.itemId, (b.byItem.get(s.itemId) || 0) + ms);
     }
   }
 
-  const GRAN_NAME = { hour: '小时', day: '天', week: '周', month: '月', year: '年' };
-  const autoGran = days => days <= 1 ? 'hour' : days <= 92 ? 'day' : days <= 730 ? 'week' : days <= 3650 ? 'month' : 'year';
+  const GRAN_NAME = { day: '天', week: '周', month: '月', year: '年' };
+  const autoGran = days => days <= 92 ? 'day' : days <= 730 ? 'week' : days <= 3650 ? 'month' : 'year';
 
   function niceStep(x) {
     if (!(x > 0)) return 1;
@@ -877,7 +936,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     tick();
   }
 
-  let lastMin = Math.floor(Date.now() / MIN);
+  let lastMin = Math.floor(Date.now() / MIN), lastDayKey = dayKey(Date.now());
   function tick() {
     const r = state.running;
     timerClock.textContent = r ? fmtElapsed(Date.now() - r.startedAt) : '00:00:00';
@@ -887,21 +946,24 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     // 计时中每跨过一分钟重画一次主页饼图（它统计的是截至当前时刻的时长）
     const m = Math.floor(Date.now() / MIN);
     if (m !== lastMin) { lastMin = m; if (r && !homeView.hidden) renderHomePie(); }
+    // 跨过每日起点就是新的一天：统计里的「今天」跟着换（昨天从留空变成有数据），筛选按钮上的日期范围也跟着换
+    const dk = dayKey(Date.now());
+    if (dk !== lastDayKey) { lastDayKey = dk; syncRangeControls(); if (!statsView.hidden) renderStats(); }
   }
 
   function goDate(key) {
     ui.date = key; cancelEdit(); // 换日期时关掉编辑弹窗
     renderTimeline(); renderHomePie(); // 当日占比饼图跟着换成这一天的
   }
-  function shiftDate(n) { goDate(dayKey(addDays(parseDay(ui.date).getTime(), n))); }
+  function shiftDate(n) { goDate(dayKey(addDays(dayStartOf(ui.date), n))); }
 
   const NOTE_ICON = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M3 2.5h7l3 3v8H3z"/><path d="M10 2.5v3h3"/></svg>';
   const noteHtml = note => note ? `<span class="note" title="${esc(note)}">${NOTE_ICON}${esc(note)}</span>` : '';
 
-  function entryHtml(s, key) {
+  function entryHtml(s) {
     const it = itemById(s.itemId);
     const tags = [];
-    if (dayKey(s.end - 1) !== dayKey(s.start)) tags.push(key === dayKey(s.start) ? '跨天' : '前一天开始');
+    if (dayKey(s.end - 1) !== dayKey(s.start)) tags.push('跨天'); // 结束时间跨过了每日起点（记录按起点归属，整条算在起点那一天）
     return `<div class="entry" data-id="${s.id}">
       <span class="time start">${fmtClock(s.start)}</span>
       <span class="time end">${fmtClock(s.end)}</span>
@@ -927,10 +989,11 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   }
 
   function renderTimeline() {
-    const key = ui.date, from = parseDay(key).getTime(), to = addDays(from, 1);
+    const key = ui.date, from = dayStartOf(key), to = addDays(from, 1);
     // 正在编辑的记录已被删除时，关掉弹窗
     if (ui.edit && ui.edit.id !== 'new' && !state.sessions.some(s => s.id === ui.edit.id)) cancelEdit();
-    tlDate.textContent = fmtDay(from);
+    // 每日起点不是 0 点时在日期后面说明（这一天是从几点算起的）
+    tlDate.innerHTML = fmtDay(from) + (state.settings.dayStart ? `<span class="tl-note">${dayStartClock()} 起算</span>` : '');
     addEntryBtn.disabled = !state.items.length;
     let html = '', total = 0;
     const r = state.running;
@@ -944,9 +1007,9 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
       </div>`;
     }
     for (const s of state.sessions) {
-      if (s.start >= to || s.end <= from) continue;
-      total += Math.min(s.end, to) - Math.max(s.start, from); // 合计只算落在当天的那部分（跨天记录与统计口径一致）
-      html += entryHtml(s, key);
+      if (s.start < from || s.start >= to) continue; // 记录按起点归属：起点在这一天的记录整条算在这一天（和统计口径一致），不拆分
+      total += s.end - s.start;
+      html += entryHtml(s);
     }
     // 空状态顺便告诉用户下一步能做什么
     tlList.innerHTML = html || `<div class="empty">这一天还没有记录<br><span class="hint">${state.items.length ? (key === dayKey(Date.now()) ? '点击事项开始计时' : '点「添加记录」补记一段') : '先添加一个事项'}</span></div>`;
@@ -954,14 +1017,14 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     tick();
   }
 
-  // 主页饼图：时间线所选日期的各事项占比（口径同统计看板：跨天记录只算当天那段，计时中的也算进来）
+  // 主页饼图：时间线所选日期的各事项占比（口径同统计看板：记录按起点归属、整条计入；计时中的也算进来）
   function renderHomePie() {
-    const from = parseDay(ui.date).getTime();
+    const from = dayStartOf(ui.date);
     homePieDate.textContent = `${md(from)} 周${WEEKDAYS[new Date(from).getDay()]}`;
-    homePie.render(toPieRows(itemTotals(clippedSessions(from, addDays(from, 1)))));
+    homePie.render(toPieRows(itemTotals(sessionsIn(from, addDays(from, 1)))));
   }
 
-  let rangeRows = []; // 当前筛选范围内各事项时长（饼图默认显示的数据）
+  let rangeRows = []; // 统计范围内各事项时长（饼图默认显示的数据）
   let lineBk = null, lineHover = -1, lineGeom = null;
 
   function renderStats() {
@@ -969,17 +1032,38 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     const days = Math.max(1, dayDiff(from, to));
     const gran = ui.gran === 'auto' ? autoGran(days) : ui.gran;
     const n = Math.max(1, Math.min(365, Math.floor(+customDaysInput.value) || 1));
-    const clipped = clippedSessions(from, to);
-    rangeRows = toPieRows(itemTotals(clipped));
+    // 统计截止点：默认模式到当前这一天的起点为止（今天还没过完，不计入）；预览模式假定今天不再增加记录，到第二天的起点。
+    // 范围终点更早时就以范围为准（范围全在过去时两种模式一样）
+    const today = startOfDay(Date.now()), tomorrow = addDays(today, 1);
+    const cutTo = Math.min(to, ui.preview ? tomorrow : today);
+    const ss = sessionsIn(from, cutTo, false); // 统计看板只算已结束的记录
+    const onlyToday = !ui.preview && from >= today && from < tomorrow; // 范围里只有今天（或今天往后）：默认模式下没有可统计的记录
+    rangeRows = toPieRows(itemTotals(ss));
     const totalMs = rangeRows.reduce((a, d) => a + d.ms, 0);
 
     lineBk = buildBuckets(from, to, gran, n);
-    distribute(clipped, lineBk);
+    distribute(ss, lineBk);
+    // 起点在截止点之前的桶才画（on），值就是起点落在桶里的记录；之后的桶（今天、未来）留空。画出来的桶都排在最前面
+    let sum = 0, cnt = 0, peak = 0;
+    for (const b of lineBk.list) {
+      b.on = b.start < cutTo;
+      if (!b.on) continue;
+      sum += b.total;
+      if (b.total > 0) cnt++;
+      if (b.total > peak) peak = b.total;
+    }
+    const goal = state.settings.goal;
+    lineBk.goalMs = (gran === 'custom' ? n * goal.day : goal[gran]) * MIN; // 标准线：按粒度取设置里的达标标准，自定义（每 n 天）是 n × 每天
+    lineBk.avgMs = cnt ? sum / cnt : null; // 平均线：画出来的、有数据的桶的平均值（天粒度时和「日均时长」一致）
+    lineBk.axisMs = Math.max(peak, lineBk.goalMs, lineBk.avgMs || 0); // 纵轴要把两条参考线都包在里面
+    lineBk.hint = onlyToday ? '今天还没结束，默认不计入统计；勾选「预览今天」可以查看' : '';
     const dayBk = buildBuckets(from, to, 'day');
-    distribute(clipped, dayBk);
+    distribute(ss, dayBk);
     const activeDays = dayBk.list.filter(b => b.total > 0);
 
-    lineTitle.innerHTML = `总时长趋势<span class="scope">${gran === 'custom' ? `每 ${n} 天` : `按${GRAN_NAME[gran]}`}</span>`;
+    // 范围里有今天时标出当前模式；每日起点不是 0 点时说明一天从几点算起
+    lineTitle.innerHTML = `总时长趋势<span class="scope">${gran === 'custom' ? `每 ${n} 天` : `按${GRAN_NAME[gran]}`}`
+      + (to > today ? (ui.preview ? ' · 预览' : ' · 不含今天') : '') + (state.settings.dayStart ? ` · ${dayStartClock()} 起算` : '') + '</span>';
     lineHover = -1; hideTip();
     kpis.innerHTML = [
       [fmtDur(totalMs), '总时长'],
@@ -988,21 +1072,28 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
       [rangeRows.length, '事项数'],
     ].map(([v, l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
     renderStatsPie(from, to);
-    renderTable(dayBk, activeDays);
+    renderTable(dayBk, activeDays, onlyToday);
     drawLine();
   }
 
-  // 统计看板的饼图：没点折线图的数据点时统计整个范围，点了就只看那个时间桶（是小时 / 天 / 周 / 月 / 年取决于当前粒度）
+  // 统计看板的饼图：没点折线图的数据点时统计整个范围，点了就只看那个时间桶（是 天 / 周 / 月 / 年 取决于当前粒度）
   function renderStatsPie(from, to) {
-    if (ui.point >= lineBk.list.length) ui.point = -1; // 范围变短后原来的下标已经对不上
+    // 范围变短后原来的下标对不上，或者这个桶不再画（比如切回了默认模式）：取消选择
+    if (ui.point >= 0 && (ui.point >= lineBk.list.length || !lineBk.list[ui.point].on)) ui.point = -1;
     const b = ui.point >= 0 ? lineBk.list[ui.point] : null;
     pieScope.textContent = b ? b.title : rangeLabel(from, to);
     pieBack.hidden = !b;
     statsPie.render(b ? toPieRows(b.byItem) : rangeRows);
   }
 
-  function renderTable(dayBk, activeDays) {
-    if (!activeDays.length) { tableWrap.innerHTML = '<div class="empty">所选范围内暂无记录</div>'; return; }
+  function renderTable(dayBk, activeDays, onlyToday) {
+    if (!activeDays.length) {
+      // 范围里只有今天而今天是默认模式：说明原因，并给一个切到预览的按钮
+      tableWrap.innerHTML = onlyToday
+        ? '<div class="empty">今天还没结束，默认不计入统计<br><button class="small" data-action="preview">切到预览模式</button></div>'
+        : '<div class="empty">所选范围内暂无记录</div>';
+      return;
+    }
     const cols = rangeRows; // 列始终是整个范围的各事项，不随选中的数据点变化
     let html = '<table><thead><tr><th>日期</th>' + cols.map(c => `<th><span class="dot" style="background:${c.item.color}"></span>${esc(c.item.name)}</th>`).join('') + '<th>总计</th></tr></thead><tbody>';
     for (const b of [...activeDays].reverse()) {
@@ -1164,16 +1255,32 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   }
   const statsPie = createPie(pieCanvas, pieLegend, pieTotal), homePie = createPie(homePieCanvas, homePieLegend, homePieTotal, 560); // 主页的画布又矮又窄，开标签会把饼图压得很小
 
-  // 折线图：横轴为时间桶，纵轴为总时长
+  // 折线图：横轴为时间桶，纵轴为总时长。只画标记了 on 的桶（起点在统计截止点之前），今天和未来的位置留空；
+  // 另外画两条参考线：标准线（设置里的达标标准）和平均线（有数据的桶的平均值）
   function drawLine() {
     const c = setupCanvas(lineCanvas); if (!c) return;
     const { ctx, w, h } = c;
     const B = lineBk ? lineBk.list : [], n = B.length;
+    const k = B.findIndex(b => !b.on); // 要画的桶排在最前面，共 shown 个；全是 on 时 findIndex 返回 -1
+    const shown = k < 0 ? n : k;
     ctx.font = FONT_NUM(11); ctx.fillStyle = COLORS.muted; ctx.textBaseline = 'middle';
-    if (!n) { lineGeom = null; ctx.textAlign = 'center'; ctx.font = FONT(13); ctx.fillText('暂无数据', w / 2, h / 2); return; }
-    const padL = 46, padR = 14, padT = 14, padB = 34;
+    // 一个要画的桶都没有：写「暂无数据」（范围里只有今天、又是默认模式时，再说明原因）
+    if (!shown) {
+      lineGeom = null;
+      const hint = lineBk && lineBk.hint;
+      ctx.textAlign = 'center'; ctx.font = FONT(13); ctx.fillText('暂无数据', w / 2, h / 2 - (hint ? 11 : 0));
+      if (hint) { ctx.font = FONT(12); ctx.fillText(hint, w / 2, h / 2 + 15); }
+      return;
+    }
+    // 参考线：标准线（长虚线，设置里的达标标准）和平均线（淡墨色实线）。名称写在绘图区右侧的留白里、和线同高，不会压到数据点，
+    // 所以右边距要留出放得下它们的宽度
+    const refs = [];
+    if (lineBk.goalMs > 0) refs.push({ ms: lineBk.goalMs, text: `标准 ${fmtDur(lineBk.goalMs)}`, dash: [7, 4], color: COLORS.muted });
+    if (lineBk.avgMs) refs.push({ ms: lineBk.avgMs, text: `平均 ${fmtDur(lineBk.avgMs)}`, dash: [], color: 'rgba(27, 31, 36, .28)' });
+    ctx.font = FONT_NUM(11);
+    const padL = 46, padR = refs.length ? Math.max(14, Math.ceil(Math.max(...refs.map(r => ctx.measureText(r.text).width))) + 14) : 14, padT = 14, padB = 34;
     const plotW = w - padL - padR, plotH = h - padT - padB;
-    const { step, unit, max } = makeAxis(B.reduce((m, b) => Math.max(m, b.total), 0));
+    const { step, unit, max } = makeAxis(lineBk.axisMs); // 已经把标准线和平均线包进去了
     const maxMs = (unit === 'h' ? max * 60 : max) * MIN;
     const xOf = i => padL + (i + 0.5) * plotW / n;
     const yOf = ms => padT + plotH - ms / maxMs * plotH;
@@ -1189,32 +1296,44 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     const every = Math.max(1, Math.ceil(n * 40 / plotW));
     ctx.textAlign = 'center';
     for (let i = 0; i < n; i += every) ctx.fillText(B[i].label, xOf(i), h - padB + 18);
-    // 面积与折线
+    // 画参考线：横穿绘图区，名称写在右边的留白里；两条线离得近时，下面那条的名称往下错开
+    refs.sort((a, b) => b.ms - a.ms); // 屏幕上从上到下
+    refs.forEach((r, i) => {
+      const y = yOf(r.ms);
+      ctx.setLineDash(r.dash); ctx.strokeStyle = r.color; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke(); ctx.setLineDash([]);
+      const ly = Math.min(Math.max(y, i ? refs[i - 1].ly + 14 : padT + 6), padT + plotH - 6);
+      r.ly = ly;
+      ctx.font = FONT_NUM(11); ctx.fillStyle = COLORS.muted; ctx.textAlign = 'left'; ctx.fillText(r.text, w - padR + 8, ly);
+    });
+    // 面积与折线：只连要画的桶
     ctx.beginPath();
-    B.forEach((b, i) => { const x = xOf(i), y = yOf(b.total); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    B.slice(0, shown).forEach((b, i) => { const x = xOf(i), y = yOf(b.total); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
     ctx.strokeStyle = COLORS.primary; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
-    ctx.lineTo(xOf(n - 1), yOf(0)); ctx.lineTo(xOf(0), yOf(0)); ctx.closePath();
+    ctx.lineTo(xOf(shown - 1), yOf(0)); ctx.lineTo(xOf(0), yOf(0)); ctx.closePath();
     ctx.fillStyle = 'rgba(27, 31, 36, .06)'; ctx.fill(); // 折线下方淡淡铺一层墨色
     // 数据点（点太密时不画）
-    if (n <= 60) B.forEach((b, i) => {
+    if (n <= 60) B.slice(0, shown).forEach((b, i) => {
       ctx.beginPath(); ctx.arc(xOf(i), yOf(b.total), 3, 0, Math.PI * 2);
       ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = COLORS.primary; ctx.lineWidth = 1.5; ctx.stroke();
     });
-    // 选中的数据点：常驻标记（饼图正显示这个时间桶的各事项占比）
-    if (ui.point >= 0 && ui.point < n) {
+    // 选中的数据点：常驻标记（饼图正显示这个时间桶的各事项占比）；留空的桶选不中
+    if (ui.point >= 0 && ui.point < shown) {
       const x = xOf(ui.point), y = yOf(B[ui.point].total);
       ctx.setLineDash([4, 4]); ctx.strokeStyle = COLORS.primary; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke(); ctx.setLineDash([]);
       ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fillStyle = COLORS.primary; ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
     }
-    // 悬浮高亮
+    // 悬浮高亮：竖向参考线照画，圆点只画在要画的桶上
     if (lineHover >= 0 && lineHover < n) {
-      const x = xOf(lineHover), y = yOf(B[lineHover].total);
+      const x = xOf(lineHover);
       ctx.setLineDash([4, 4]); ctx.strokeStyle = COLORS.axis; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke(); ctx.setLineDash([]);
-      ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fillStyle = COLORS.primary; ctx.fill();
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      if (lineHover < shown) {
+        ctx.beginPath(); ctx.arc(x, yOf(B[lineHover].total), 5, 0, Math.PI * 2); ctx.fillStyle = COLORS.primary; ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      }
     }
   }
 
@@ -1233,7 +1352,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
 
   function exportCsv() {
     const rows = [['日期', '开始时间', '结束时间', '事项', '时长(分钟)', '备注'],
-      ...state.sessions.map(s => [dayKey(s.start), fmtClock(s.start), fmtClock(s.end), itemById(s.itemId).name, Math.round((s.end - s.start) / MIN), s.note || ''])];
+      ...state.sessions.map(s => [calKey(s.start), fmtClock(s.start), fmtClock(s.end), itemById(s.itemId).name, Math.round((s.end - s.start) / MIN), s.note || ''])]; // 日期是自然日期，和开始 / 结束时刻对得上
     const cell = v => /[",\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v;
     download(`时长记录-${dayKey(Date.now())}.csv`, '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n'), 'text/csv');
   }
@@ -1246,7 +1365,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     const sessions = [], now = Date.now();
     for (let d = 30; d >= 0; d--) { // 最近 30 天，部分日子休息
       if (d !== 0 && rnd() < 0.2) continue;
-      const base = addDays(startOfDay(now), -d);
+      const base = parseDay(dayKey(addDays(startOfDay(now), -d))).getTime(); // 这一天的 0 点：示例记录按钟点从早上开始排
       let t = (d === 0 ? 6 * 60 : 8 * 60) + Math.floor(rnd() * 100); // 当天第一件事的分钟数
       const count = 1 + Math.floor(rnd() * 3);
       for (let k = 0; k < count; k++) {
@@ -1312,14 +1431,20 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   // 编辑弹窗：表单内容存进草稿；Esc 取消，Tab 只在表单内循环
   editForm.addEventListener('input', e => { const f = e.target.dataset.f; if (ui.edit && f) ui.edit[f] = e.target.value; });
   editForm.addEventListener('submit', e => { e.preventDefault(); saveEdit(); });
-  editForm.addEventListener('click', e => { if (e.target.closest('[data-action="cancel"]')) cancelEdit(); });
-  editForm.addEventListener('keydown', e => {
-    if (e.key === 'Escape') return cancelEdit();
+  // 弹窗里的键盘：Esc 关闭，Tab 只在表单内循环（编辑记录、设置两个弹窗共用）
+  function modalKeys(e, close) {
+    if (e.key === 'Escape') return close();
     if (e.key !== 'Tab') return;
-    const els = editForm.querySelectorAll('button, input, select'), first = els[0], last = els[els.length - 1];
+    const els = e.currentTarget.querySelectorAll('button, input, select'), first = els[0], last = els[els.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-  });
+  }
+  editForm.addEventListener('click', e => { if (e.target.closest('[data-action="cancel"]')) cancelEdit(); });
+  editForm.addEventListener('keydown', e => modalKeys(e, cancelEdit));
+  settingsBtn.onclick = openSettings;
+  settingsForm.addEventListener('submit', e => { e.preventDefault(); saveSettings(); });
+  settingsForm.addEventListener('click', e => { if (e.target.closest('[data-action="cancel"]')) closeSettings(); });
+  settingsForm.addEventListener('keydown', e => modalKeys(e, closeSettings));
   addEntryBtn.onclick = () => openEdit('new');
   $('#prevDay').onclick = () => shiftDate(-1);
   $('#nextDay').onclick = () => shiftDate(1);
@@ -1356,6 +1481,14 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   };
   granSel.onchange = () => { ui.gran = granSel.value; customDaysWrap.hidden = ui.gran !== 'custom'; ui.point = -1; renderStats(); };
   customDaysInput.onchange = () => { ui.point = -1; renderStats(); };
+  // 预览模式：勾上后把今天也算进统计。选中的数据点是按截止点算的，切换时清掉
+  function setPreview(on) {
+    ui.preview = on; previewChk.checked = on;
+    ui.point = -1;
+    renderStats();
+  }
+  previewChk.onchange = () => setPreview(previewChk.checked);
+  tableWrap.addEventListener('click', e => { if (e.target.closest('[data-action="preview"]')) setPreview(true); }); // 表格空状态里的「切到预览模式」
 
   $('#demoBtn').onclick = loadDemo;
   $('#exportBtn').onclick = exportJson;
@@ -1380,19 +1513,24 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     const x = e.clientX - lineCanvas.getBoundingClientRect().left;
     return Math.max(0, Math.min(n - 1, Math.floor((x - padL) / (plotW / n))));
   }
-  // 折线图某个时间桶的悬浮提示：时段、总时长、前几个事项，以及点一下能做什么
+  // 折线图某个时间桶的悬浮提示：时段、总时长、前几个事项，以及点一下能做什么。留空的桶（今天、未来）只说明为什么没有数据
   function showLineTip(i, x, y) {
-    const b = lineBk.list[i];
+    const b = lineBk.list[i], now = Date.now(), live = b.start <= now && now < b.end; // live：进行中的那一段
+    if (!b.on) {
+      const why = live && !ui.preview ? '今天还没结束，默认不计入统计' : '还没到';
+      return showTip(`<b>${esc(b.title)}</b><br><span style="opacity:.75">${why}</span>`, x, y);
+    }
     const parts = [...b.byItem].map(([id, ms]) => ({ it: itemById(id), ms })).filter(p => p.it).sort((p, q) => q.ms - p.ms);
     showTip(`<b>${esc(b.title)}</b><br>总时长 <b>${fmtDur(b.total)}</b>`
       + parts.slice(0, 6).map(p => `<br><span style="color:${p.it.color}">●</span> ${esc(p.it.name)} ${fmtDur(p.ms)}`).join('')
       + (parts.length > 6 ? `<br>… 共 ${parts.length} 个事项` : '')
+      + (live && ui.preview ? '<br><span style="opacity:.75">预览：假定今天不再增加记录</span>' : '')
       + `<br><span style="opacity:.75">${ui.point === i ? '再点一次取消，回到整个范围的占比' : '点击查看该时段各事项占比'}</span>`, x, y);
   }
   lineCanvas.addEventListener('mousemove', e => {
     if (!lineGeom) return;
-    lineCanvas.style.cursor = 'pointer';
     const i = lineIndexAt(e);
+    lineCanvas.style.cursor = lineBk.list[i].on ? 'pointer' : 'default'; // 留空的桶不能点
     if (i !== lineHover) { lineHover = i; drawLine(); }
     showLineTip(i, e.clientX, e.clientY);
   });
@@ -1406,6 +1544,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   lineCanvas.addEventListener('click', e => {
     if (!lineGeom) return;
     const i = lineIndexAt(e);
+    if (!lineBk.list[i].on) return; // 留空的桶（今天、未来）不能选
     selectPoint(ui.point === i ? -1 : i);
     showLineTip(i, e.clientX, e.clientY); // 选中状态变了，提示里那句话跟着换
   });
