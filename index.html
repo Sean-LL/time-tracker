@@ -57,7 +57,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outli
 .nav-item:hover { background: var(--primary-soft); color: var(--text); }
 .nav-item.on { background: var(--card); color: var(--text); font-weight: 700; box-shadow: 0 1px 2px rgba(20, 30, 50, .08), 0 0 0 1px rgba(20, 30, 50, .04); }
 .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
-.side-title { padding: 0 10px; margin-bottom: 4px; font-size: 12px; color: var(--muted); }
 .side-foot button { text-align: left; border-color: transparent; background: transparent; color: var(--muted); padding: 6px 10px; }
 .side-foot button:hover { color: var(--text); background: var(--primary-soft); border-color: transparent; }
 main { flex: 1; min-width: 0; padding: 24px 28px 48px; }
@@ -120,13 +119,11 @@ button.icon[data-action="del"]:hover { background: var(--danger); color: #fff; }
 @media (hover: none) { button.icon { visibility: visible; } } /* 触屏设备没有悬停，常显操作按钮 */
 
 /* 时间线 */
-/* 表头分两行（时间线在窄栏里）：第一行标题 + 合计 / 添加记录，第二行日期导航 */
+/* 表头分两行（时间线在窄栏里）：第一行标题 + 添加记录，第二行日期导航 */
 .tl-head { display: flex; align-items: center; justify-content: space-between; gap: 10px 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .tl-nav { display: flex; align-items: center; gap: 4px; flex-basis: 100%; }
 .tl-title { margin: 0; }
-.tl-tools { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.tl-date { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; font-family: var(--font-num); font-size: 17px; font-weight: 600; line-height: 1.3; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tl-date .tl-note { font-family: var(--font); font-size: 12px; font-weight: 400; color: var(--muted); } /* 每日起点不是 0 点时，在日期下面一行说明（这一栏不宽，放在日期后面会把按钮挤出去） */
+.tl-date { flex: 1; min-width: 0; font-family: var(--font-num); font-size: 17px; font-weight: 600; line-height: 1.3; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* 日期导航：无边框的小按钮，悬停才有底色 */
 .tl-nav button { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 8px; border-color: transparent; background: transparent; color: var(--muted); }
 .tl-nav button:hover { background: var(--soft); color: var(--text); }
@@ -169,6 +166,14 @@ button.icon[data-action="del"]:hover { background: var(--danger); color: #fff; }
 .edit-form input[type=time] { width: 96px; }
 .edit-form input[type=number] { width: 96px; }
 .edit-form .note-field input { flex: 1; min-width: 0; }
+/* 设置弹窗在同一张表单里分组：组标题独占一行（跨两列），上面的细线把组和组隔开，字段接着按两列排；数据组是一排点了立即生效的按钮 */
+.edit-form .set-head { grid-column: 1 / -1; margin: 6px 0 0; padding-top: 14px; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.4; font-weight: 700; }
+.edit-form .set-head:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.edit-form .set-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.edit-form .set-note { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+/* 规则说明收在字段后面的图标里：鼠标悬停时由浏览器弹出 title 里的文字 */
+.edit-form .set-hint { display: inline-flex; cursor: help; }
+.edit-form .set-hint:hover { color: var(--text); }
 .edit-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 @media (max-width: 640px) { .modal { padding: 10px; } .edit-form { grid-template-columns: minmax(0, 1fr); } }
 
@@ -282,7 +287,6 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   .nav { flex-direction: row; }
   .nav-item { padding: 6px 10px; }
   .side-foot { margin: 0 0 0 auto; flex-direction: row; flex-wrap: wrap; gap: 4px; }
-  .side-title { display: none; }
   main { padding: 14px; }
   /* 左栏不再撑满一屏：计时器、饼图、事项上下排，各按内容高；事项单列；饼图 240px 高，图例回到饼图下方 */
   .home-main { min-height: 0; }
@@ -311,13 +315,8 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
       <a class="nav-item" href="#/stats" data-view="stats"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6 20v-7"/><path d="M11 20V5"/><path d="M16 20v-10"/><path d="M21 20v-4"/></svg>统计看板</a>
     </nav>
     <div class="side-foot">
-      <div class="side-title">数据</div>
-      <button id="importBtn">导入 JSON</button>
-      <button id="exportBtn">导出 JSON</button>
-      <button id="csvBtn">导出 CSV</button>
       <button id="demoBtn">载入示例数据</button>
       <button id="settingsBtn">设置</button>
-      <input type="file" id="importFile" accept=".json,application/json" hidden>
     </div>
   </aside>
 
@@ -360,10 +359,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
         <section class="card">
           <div class="tl-head">
             <h2 class="tl-title">时间线</h2>
-            <div class="tl-tools">
-              <span class="muted" id="tlTotal"></span>
-              <button id="addEntryBtn" class="small"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>添加记录</button>
-            </div>
+            <button id="addEntryBtn" class="small"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>添加记录</button>
             <div class="tl-nav">
               <button id="prevDay" class="small" title="前一天" aria-label="前一天"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
               <div class="tl-date" id="tlDate"></div>
@@ -447,21 +443,35 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     <form id="editForm" class="edit-form" autocomplete="off"></form>
   </div>
 </div>
-<!-- 设置：每日起点（之前的时间算作前一天）和各粒度的达标标准（标准线） -->
+<!-- 设置：一张表单分三组——常规（每日起点：之前的时间算作前一天）、统计（各粒度的达标标准，折线图上画成标准线）、数据（导入 / 导出，点了立即生效，不用点保存） -->
 <div class="modal" id="settingsModal" hidden>
   <div class="card modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <h2 id="settingsTitle">设置</h2>
     <form id="settingsForm" class="edit-form" autocomplete="off">
-      <label><span>每日起点</span><input type="time" id="dayStartInput" required> <span>之前算前一天</span></label>
+      <h3 class="set-head">常规</h3>
+      <label><span>每日起点</span><input type="time" id="dayStartInput" required> <span class="set-hint" title="一天从这个时刻开始算，之前的记录算前一天"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span></label>
+
+      <h3 class="set-head">统计</h3>
       <label><span>标准 · 每天</span><input type="number" id="goalDay" min="0" step="1" required> <span>分钟</span></label>
       <label><span>标准 · 每周</span><input type="number" id="goalWeek" min="0" step="0.5" required> <span>小时</span></label>
       <label><span>标准 · 每月</span><input type="number" id="goalMonth" min="0" step="0.5" required> <span>小时</span></label>
       <label><span>标准 · 每年</span><input type="number" id="goalYear" min="0" step="0.5" required> <span>小时</span></label>
-      <span class="muted" style="font-size:12px">自定义粒度（每 n 天）的标准是 n × 每天</span>
+      <span class="set-note">自定义粒度（每 n 天）的标准是 n × 每天</span>
+
+      <h3 class="set-head">数据</h3>
+      <div class="set-row">
+        <button type="button" id="importBtn">导入 JSON</button>
+        <button type="button" id="exportBtn">导出 JSON</button>
+        <button type="button" id="csvBtn">导出 CSV</button>
+      </div>
+      <span class="set-note">导入 / 导出点了立即生效，不用保存；导入是合并到当前数据，不会覆盖已有内容</span>
+
       <span class="edit-actions"><button type="button" data-action="cancel">取消</button><button type="submit" class="primary">保存</button></span>
     </form>
   </div>
 </div>
+<!-- 「导入 JSON」的文件选择框：放在表单之外，免得设置弹窗里的 Tab 循环把它也算进去 -->
+<input type="file" id="importFile" accept=".json,application/json" hidden>
 
 <script>
 (() => {
@@ -547,7 +557,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   // ---------- DOM ----------
   const itemList = $('#itemList'), itemsCard = $('#itemsCard'), homeMain = $('#homeMain'), homeTop = $('#homeTop'), newItem = $('#newItem'), timerCard = $('#timerCard'), timerName = $('#timerName'),
     timerLabel = $('#timerLabel'), timerClock = $('#timerClock'), stopBtn = $('#stopBtn'), runningNote = $('#runningNote'), tlDate = $('#tlDate'), tlList = $('#tlList'),
-    tlTotal = $('#tlTotal'), addEntryBtn = $('#addEntryBtn'), kpis = $('#kpis'), tableWrap = $('#tableWrap'), lineTitle = $('#lineTitle'),
+    addEntryBtn = $('#addEntryBtn'), kpis = $('#kpis'), tableWrap = $('#tableWrap'), lineTitle = $('#lineTitle'),
     pieCanvas = $('#pieChart'), pieTotal = $('#pieTotal'), pieLegend = $('#pieLegend'), pieScope = $('#pieScope'), pieBack = $('#pieBack'),
     lineCanvas = $('#lineChart'), homePieCanvas = $('#homePie'), homePieTotal = $('#homePieTotal'), homePieLegend = $('#homePieLegend'),
     homePieDate = $('#homePieDate'), homeView = $('#view-home'), statsView = $('#view-stats'), tip = $('#tip'), toastEl = $('#toast'),
@@ -598,7 +608,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   function stop() {
     if (!state.running) return;
     const s = finishRunning();
-    ui.date = dayKey(Date.now());
+    ui.date = s ? dayKey(s.start) : dayKey(Date.now()); // 时间线跟着新记录所在的那一天走（记录按起点归属，跨天的计时不在今天）；没记上就回到今天
     save(); renderAll();
     if (s) toast(`已记录：${itemById(s.itemId).name} ${fmtDur(s.end - s.start)}`);
   }
@@ -810,7 +820,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   // 当前筛选范围的文字（如「近7天 12/7 – 12/13」）：饼图标题用；筛选器按钮把两部分分开显示
   const rangeLabel = (from, to) => `${PRESET_NAME[ui.preset]} ${rangeDays(from, to)}`;
 
-  // 起点落在 [from, to) 内的记录，整条计入：记录归属于起点所在的那一天，不拆分、不截取，时间线的合计和这里一致。
+  // 起点落在 [from, to) 内的记录，整条计入：记录归属于起点所在的那一天，不拆分、不截取，时间线和这里一致。
   // live 为 false 时不含进行中的计时（统计看板只算已结束的记录）
   function sessionsIn(from, to, live = true) {
     return (live ? allSessions() : state.sessions).filter(s => s.start >= from && s.start < to);
@@ -992,14 +1002,14 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     const key = ui.date, from = dayStartOf(key), to = addDays(from, 1);
     // 正在编辑的记录已被删除时，关掉弹窗
     if (ui.edit && ui.edit.id !== 'new' && !state.sessions.some(s => s.id === ui.edit.id)) cancelEdit();
-    // 每日起点不是 0 点时在日期后面说明（这一天是从几点算起的）
-    tlDate.innerHTML = fmtDay(from) + (state.settings.dayStart ? `<span class="tl-note">${dayStartClock()} 起算</span>` : '');
+    tlDate.textContent = fmtDay(from);
     addEntryBtn.disabled = !state.items.length;
-    let html = '', total = 0;
+    let html = '', live = '';
     const r = state.running;
-    if (r && (key === dayKey(r.startedAt) || key === dayKey(Date.now()))) {
+    // 计时中的那条和记录同规则：按起点归到某一天，只在那天显示（跨天时当天不再重复出现；起点和主页饼图 sessionsIn 用的是同一个）
+    if (r && key === dayKey(r.startedAt)) {
       const it = itemById(r.itemId);
-      html += `<div class="entry running" style="--c:${it.color}">
+      live += `<div class="entry running" style="--c:${it.color}">
         <span class="time start">${fmtClock(roundMin(r.startedAt))}</span>
         <span class="bar"></span>
         <span class="main"><span class="name">${esc(it.name)}</span><span class="dur" id="liveDur"></span></span>
@@ -1008,12 +1018,10 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     }
     for (const s of state.sessions) {
       if (s.start < from || s.start >= to) continue; // 记录按起点归属：起点在这一天的记录整条算在这一天（和统计口径一致），不拆分
-      total += s.end - s.start;
       html += entryHtml(s);
     }
-    // 空状态顺便告诉用户下一步能做什么
-    tlList.innerHTML = html || `<div class="empty">这一天还没有记录<br><span class="hint">${state.items.length ? (key === dayKey(Date.now()) ? '点击事项开始计时' : '点「添加记录」补记一段') : '先添加一个事项'}</span></div>`;
-    tlTotal.textContent = total ? `合计 ${fmtDur(total)}` : '';
+    // 计时中的那条排在当天记录的最后（时间线从早到晚，它是最新的一条）；空状态顺便告诉用户下一步能做什么
+    tlList.innerHTML = (html + live) || `<div class="empty">这一天还没有记录<br><span class="hint">${state.items.length ? (key === dayKey(Date.now()) ? '点击事项开始计时' : '点「添加记录」补记一段') : '先添加一个事项'}</span></div>`;
     tick();
   }
 
@@ -1061,9 +1069,9 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     distribute(ss, dayBk);
     const activeDays = dayBk.list.filter(b => b.total > 0);
 
-    // 范围里有今天时标出当前模式；每日起点不是 0 点时说明一天从几点算起
+    // 范围里有今天时标出当前模式
     lineTitle.innerHTML = `总时长趋势<span class="scope">${gran === 'custom' ? `每 ${n} 天` : `按${GRAN_NAME[gran]}`}`
-      + (to > today ? (ui.preview ? ' · 预览' : ' · 不含今天') : '') + (state.settings.dayStart ? ` · ${dayStartClock()} 起算` : '') + '</span>';
+      + (to > today ? (ui.preview ? ' · 预览' : ' · 不含今天') : '') + '</span>';
     lineHover = -1; hideTip();
     kpis.innerHTML = [
       [fmtDur(totalMs), '总时长'],
