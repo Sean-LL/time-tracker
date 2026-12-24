@@ -123,10 +123,29 @@ button.icon[data-action="del"]:hover { background: var(--danger); color: #fff; }
 .tl-head { display: flex; align-items: center; justify-content: space-between; gap: 10px 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .tl-nav { display: flex; align-items: center; gap: 4px; flex-basis: 100%; }
 .tl-title { margin: 0; }
-.tl-date { flex: 1; min-width: 0; font-family: var(--font-num); font-size: 17px; font-weight: 600; line-height: 1.3; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* 日期导航：无边框的小按钮，悬停才有底色 */
-.tl-nav button { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 8px; border-color: transparent; background: transparent; color: var(--muted); }
-.tl-nav button:hover { background: var(--soft); color: var(--text); }
+.tl-date { font-family: var(--font-num); font-size: 17px; font-weight: 600; line-height: 1.3; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 日期导航：无边框的小按钮，悬停才有底色。只管前后一天、今天和日期按钮——日历弹层也在 .tl-nav 里面，不限定直接子元素的话月历的按钮会被染成灰色 */
+.tl-nav > button, .tl-nav .tl-date { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 8px; border-color: transparent; background: transparent; color: var(--muted); }
+.tl-nav > button:hover, .tl-nav .tl-date:hover { background: var(--soft); color: var(--text); }
+.tl-nav .tl-date { color: var(--text); } /* 盖过上面的导航按钮规则：日期文字用正文色（字号、数字字体已写在 .tl-date 上） */
+/* 日历弹层：点日期按钮弹出当月月历，点某天直接跳过去（弹层配方同统计筛选面板的 .filter-pop） */
+.cal { position: relative; flex: 1; min-width: 0; display: flex; justify-content: center; } /* 日期按钮收窄成文字宽度、在中槽居中（悬停底色只比文字稍宽），弹层仍以整个中槽为中心 */
+.cal-pop { position: absolute; z-index: 5; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); width: 264px; padding: 12px 14px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(20, 24, 30, .16); }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.cal-head button { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0; border: 0; background: transparent; color: var(--muted); }
+.cal-head button:hover { background: var(--soft); color: var(--text); }
+.cal-month { font-family: var(--font-num); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-cap { padding: 4px 0 2px; font-size: 12px; color: var(--muted); text-align: center; }
+/* 日子：数字用正文色，下面留出圆点的位置。规则顺序是 悬停 → 相邻月 → 选中 → 今天，后面的盖住前面的 */
+.cal-day { position: relative; height: 32px; padding: 0 0 3px; border: 0; background: transparent; border-radius: 8px; color: var(--text); font-family: var(--font-num); font-size: 14px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.cal-day:hover { background: var(--soft); }
+.cal-day.out { color: var(--muted); } /* 相邻月的日子退成次要色，照常可点（点了直接跳过去） */
+.cal-day.out:hover { color: var(--text); }
+.cal-day.sel { background: var(--primary-soft); color: var(--text); font-weight: 600; } /* 时间线当前看的这天：写在悬停之后，悬停它时浅底不被冲掉 */
+.cal-day.today { box-shadow: inset 0 0 0 1px var(--primary); font-weight: 600; } /* 今天：细描边 */
+.cal-day:focus-visible { outline-offset: -2px; } /* 键盘焦点环收在格子内，不压到相邻格子 */
+.cal-day.has::after { content: ''; position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); width: 5px; height: 5px; border-radius: 50%; background: var(--c, var(--muted)); } /* 这天有记录：数字下的事项色圆点（--c 由脚本内联在格子上，取当天学得最久的事项） */
 #addEntryBtn { display: inline-flex; align-items: center; gap: 4px; }
 /* 贯穿整条时间线的竖线：--tl-x 是连接列的中线（行左内边距 10 + 时间列 44 + 列间距 8 + 连接列的一半 9） */
 .tl-list { --line: #d3d7de; --tl-x: calc(10px + 44px + 8px + 9px); position: relative; display: flex; flex-direction: column; gap: 6px; }
@@ -362,7 +381,18 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
             <button id="addEntryBtn" class="small"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>添加记录</button>
             <div class="tl-nav">
               <button id="prevDay" class="small" title="前一天" aria-label="前一天"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
-              <div class="tl-date" id="tlDate"></div>
+              <!-- 日期按钮 + 日历弹层：点日期弹出当月月历，点某天直接跳过去（开合做法同统计筛选面板的下拉） -->
+              <div class="cal" id="calWrap">
+                <button id="tlDate" class="tl-date" title="选择日期" aria-haspopup="true" aria-expanded="false"></button>
+                <div class="cal-pop" id="calPop" hidden>
+                  <div class="cal-head">
+                    <button id="calPrev" class="small" title="上个月" aria-label="上个月"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+                    <div class="cal-month" id="calMonth"></div>
+                    <button id="calNext" class="small" title="下个月" aria-label="下个月"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+                  </div>
+                  <div class="cal-grid" id="calGrid"></div>
+                </div>
+              </div>
               <button id="nextDay" class="small" title="后一天" aria-label="后一天"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
               <button id="todayBtn" class="small">今天</button>
             </div>
@@ -557,6 +587,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   // ---------- DOM ----------
   const itemList = $('#itemList'), itemsCard = $('#itemsCard'), homeMain = $('#homeMain'), homeTop = $('#homeTop'), newItem = $('#newItem'), timerCard = $('#timerCard'), timerName = $('#timerName'),
     timerLabel = $('#timerLabel'), timerClock = $('#timerClock'), stopBtn = $('#stopBtn'), runningNote = $('#runningNote'), tlDate = $('#tlDate'), tlList = $('#tlList'),
+    calWrap = $('#calWrap'), calPop = $('#calPop'), calMonth = $('#calMonth'), calGrid = $('#calGrid'),
     addEntryBtn = $('#addEntryBtn'), kpis = $('#kpis'), tableWrap = $('#tableWrap'), lineTitle = $('#lineTitle'),
     pieCanvas = $('#pieChart'), pieTotal = $('#pieTotal'), pieLegend = $('#pieLegend'), pieScope = $('#pieScope'), pieBack = $('#pieBack'),
     lineCanvas = $('#lineChart'), homePieCanvas = $('#homePie'), homePieTotal = $('#homePieTotal'), homePieLegend = $('#homePieLegend'),
@@ -966,6 +997,31 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     renderTimeline(); renderHomePie(); // 当日占比饼图跟着换成这一天的
   }
   function shiftDate(n) { goDate(dayKey(addDays(dayStartOf(ui.date), n))); }
+
+  // 日历弹层：点时间线的日期按钮弹出当月月历，点某天直接跳过去。cal 只记「面板正看着哪个月」，时间线看哪天仍由 ui.date 决定
+  const cal = { y: 0, m: 0 };
+  function openCal() {
+    const d = parseDay(ui.date); cal.y = d.getFullYear(); cal.m = d.getMonth(); // 每次都从时间线当前日期的月份看起
+    renderCal();
+    calPop.hidden = false; tlDate.setAttribute('aria-expanded', 'true');
+  }
+  function closeCal() { calPop.hidden = true; tlDate.setAttribute('aria-expanded', 'false'); }
+  function renderCal() {
+    calMonth.textContent = `${cal.y}年${cal.m + 1}月`;
+    const today = dayKey(Date.now());
+    // 有记录的日子标一个事项色的圆点，颜色取当天学得最久的事项：记录按起点归到这一天、计时中的那条也算（口径同饼图，走同一条管线）
+    const topOf = key => { const from = dayStartOf(key); return toPieRows(itemTotals(sessionsIn(from, addDays(from, 1))))[0]; };
+    const first = new Date(cal.y, cal.m, 1);
+    const start = 1 - first.getDay(); // 网格从本月 1 号所在周的周日开始；纯自然日历运算，不走 startOfDay（免得被每日起点挪到别的日子）
+    let html = WEEKDAYS.map(w => `<span class="cal-cap">${w}</span>`).join('');
+    for (let i = 0; i < 42; i++) { // 固定 6 行，换月时面板高度不跳；相邻月的日子退成次要色但照常可点
+      const d = new Date(cal.y, cal.m, start + i), key = calKey(d.getTime());
+      const top = topOf(key), it = top && top.item; // it：这天学得最久的事项，没有记录时为 undefined
+      const cls = ['cal-day', key === ui.date && 'sel', key === today && 'today', d.getMonth() !== cal.m && 'out', it && 'has'].filter(Boolean).join(' ');
+      html += `<button type="button" class="${cls}"${it ? ` style="--c:${it.color}"` : ''} data-date="${key}">${d.getDate()}</button>`;
+    }
+    calGrid.innerHTML = html;
+  }
 
   const NOTE_ICON = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M3 2.5h7l3 3v8H3z"/><path d="M10 2.5v3h3"/></svg>';
   const noteHtml = note => note ? `<span class="note" title="${esc(note)}">${NOTE_ICON}${esc(note)}</span>` : '';
@@ -1457,6 +1513,13 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   $('#prevDay').onclick = () => shiftDate(-1);
   $('#nextDay').onclick = () => shiftDate(1);
   $('#todayBtn').onclick = () => goDate(dayKey(Date.now()));
+  // 日历弹层：开合、换月、点某天跳过去；点外部 / Esc 收起（同统计筛选面板的做法）
+  tlDate.onclick = () => calPop.hidden ? openCal() : closeCal();
+  calGrid.onclick = e => { const b = e.target.closest('button[data-date]'); if (b) { goDate(b.dataset.date); closeCal(); } };
+  $('#calPrev').onclick = () => { cal.m--; if (cal.m < 0) { cal.m = 11; cal.y--; } renderCal(); };
+  $('#calNext').onclick = () => { cal.m++; if (cal.m > 11) { cal.m = 0; cal.y++; } renderCal(); };
+  document.addEventListener('pointerdown', e => { if (!calPop.hidden && !calWrap.contains(e.target)) closeCal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !calPop.hidden) closeCal(); });
   window.addEventListener('hashchange', route);
   window.addEventListener('resize', layoutItems); // 左栏一屏的高度、上面一排的高度、事项列表的列数都可能变了
 
