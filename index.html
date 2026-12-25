@@ -18,6 +18,12 @@
   --primary-dark: #050607;
   --primary-soft: #e9eaee;
   --danger: #d5484f;
+  /* 热力图的五档颜色（GitHub 同款的绿）：时长越长越深。这是「彩色只来自事项」唯一的例外——热力图画的是每天的总时长，不属于任何一个事项 */
+  --heat-0: #ebedf0;
+  --heat-1: #9be9a8;
+  --heat-2: #40c463;
+  --heat-3: #30a14e;
+  --heat-4: #216e39;
   --radius: 14px;
   /* 正文用系统界面字体；数字（计时、时长、日期）用 Bahnschrift —— Windows 自带的 DIN 体，时刻表 / 仪表的味道，没有时退回界面字体 */
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", Roboto, sans-serif;
@@ -222,7 +228,7 @@ button.icon[data-action="del"]:hover { background: var(--danger); color: #fff; }
 .kpi:first-child { padding-left: 0; border-left: 0; }
 .kpi .v { font-family: var(--font-num); font-size: 30px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .kpi .l { font-size: 12px; color: var(--muted); margin-top: 2px; }
-/* 统计看板的三张卡片：折线图、饼图、表格，卡片之间留空隙；很宽的屏幕上两张图左右并排、等高，表格通栏（见下方 1500px 的媒体查询） */
+/* 统计看板的四张卡片：折线图、饼图、热力图、表格，卡片之间留空隙；很宽的屏幕上两张图左右并排、等高，热力图和表格通栏（见下方 1500px 的媒体查询） */
 .stats-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .chart-card { display: flex; flex-direction: column; }
 .chart-card > .chart-box { flex: 1 1 auto; } /* 两张图卡等高时，矮的那张里的图块跟着撑满卡片 */
@@ -285,14 +291,44 @@ tr.total td:first-child { z-index: 1; }
 td.zero { color: var(--faint); }
 th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
 
+/* 热力图：仿 GitHub 的一年格子——一列一周（周一起）、一行一个星期几，格子颜色是当天的总时长（分四级，见脚本 renderHeat）。
+   --cell 是格子边长，由脚本按卡片宽度定（放得下时最大 13px，窄屏缩到 7px，再窄就横向滚动）；周几标签在滚动区外面，不跟着滚 */
+.heat-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 8px; }
+.heat-head h3 { margin: 0; }
+/* 年份标签：同筛选面板的快速选择（无边框、次要色，悬停浅底，当前年墨色加粗） */
+.heat-years { display: flex; flex-wrap: wrap; gap: 2px; }
+.heat-years button { padding: 2px 8px; border: 0; background: transparent; color: var(--muted); font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.heat-years button:hover { background: var(--soft); color: var(--text); }
+.heat-years button.on { background: var(--primary-soft); color: var(--text); font-weight: 700; }
+.heat-wrap { --cell: 12px; display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 6px; }
+.heat-days { display: grid; grid-template-rows: repeat(7, var(--cell)); gap: 3px; padding-top: 18px; font: 11px/1 var(--font-num); color: var(--muted); } /* 顶部留出月份行的高度（14 + 4） */
+.heat-days span { align-self: center; }
+.heat-scroll { overflow-x: auto; }
+.heat-months { display: grid; grid-template-columns: repeat(var(--cols), var(--cell)); gap: 3px; height: 14px; margin-bottom: 4px; }
+.heat-month { font: 11px/14px var(--font-num); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; } /* 文字从所在列的左缘起，比列宽长就向右溢出 */
+.heat { display: grid; grid-template-rows: repeat(7, var(--cell)); grid-auto-flow: column; grid-auto-columns: var(--cell); gap: 3px; }
+/* 格子和图例的色块共用五档颜色；不属于这一年的格子（年初、年末补齐整周的日子）不画 */
+.heat-cell, .heat-scale i { border-radius: 2px; background: var(--heat-0); }
+.heat-cell[data-l="1"], .heat-scale i[data-l="1"] { background: var(--heat-1); }
+.heat-cell[data-l="2"], .heat-scale i[data-l="2"] { background: var(--heat-2); }
+.heat-cell[data-l="3"], .heat-scale i[data-l="3"] { background: var(--heat-3); }
+.heat-cell[data-l="4"], .heat-scale i[data-l="4"] { background: var(--heat-4); }
+.heat-cell.void { background: transparent; }
+.heat-cell.click { cursor: pointer; }
+.heat-cell:hover:not(.void) { box-shadow: inset 0 0 0 1px var(--muted); } /* 内描边：画在格子里面，不会被滚动区裁掉 */
+.heat-cell.today { box-shadow: inset 0 0 0 1px var(--primary); } /* 今天：细描边（默认模式不计数，格子是空的） */
+.heat-cell.dim { opacity: .3; } /* 折线图上选了时间桶时，不属于它的格子淡显 */
+.heat-scale { display: flex; justify-content: flex-end; align-items: center; gap: 3px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.heat-scale i { width: 11px; height: 11px; }
+
 /* 提示气泡和 toast：白底描边，和页面一样是明亮的 */
 #tip { position: fixed; display: none; pointer-events: none; background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; font-size: 12px; line-height: 1.6; z-index: 10; max-width: 280px; box-shadow: 0 4px 12px rgba(0, 0, 0, .12); }
 #toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px); background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0, 0, 0, .12); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 11; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-@media (min-width: 1500px) { /* 很宽的屏幕上两张图并排：左折线图、右饼图，同一行等高（饼图画布矮一点，两张卡才是扁的长方形），表格卡通栏 */
+@media (min-width: 1500px) { /* 很宽的屏幕上两张图并排：左折线图、右饼图，同一行等高（饼图画布矮一点，两张卡才是扁的长方形），热力图和表格卡通栏 */
   .stats-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .table-card { grid-column: 1 / -1; }
+  .table-card, .heat-card { grid-column: 1 / -1; }
   .pie-box { grid-template-rows: auto 280px; }
 }
 @media (max-width: 1000px) {
@@ -444,7 +480,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
         </div>
       </header>
       <div class="kpis" id="kpis"></div>
-      <!-- 三张卡片：折线图、饼图（很宽的屏幕上左右并排、等高）、表格通栏；饼图卡的结构同主页的饼图卡——第一行标题 + 总计，下面左边饼图、右边图例 -->
+      <!-- 四张卡片：折线图、饼图（很宽的屏幕上左右并排、等高）、热力图、表格通栏；饼图卡的结构同主页的饼图卡——第一行标题 + 总计，下面左边饼图、右边图例 -->
       <div class="stats-grid">
         <section class="card chart-card">
           <div class="chart-box line-box"><h3 id="lineTitle">总时长趋势</h3><canvas id="lineChart"></canvas></div>
@@ -455,6 +491,20 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
             <canvas id="pieChart"></canvas>
             <div class="pie-total" id="pieTotal"></div>
             <div class="legend" id="pieLegend"></div>
+          </div>
+        </section>
+        <!-- 热力图：仿 GitHub 的一年格子（一列一周、周一起），格子由脚本填入；右上角是年份标签，周几标签在滚动区外面、不跟着格子横向滚动 -->
+        <section class="card heat-card">
+          <div class="chart-box heat-box">
+            <div class="heat-head" id="heatHead"><h3>每日时长</h3><div class="heat-years" id="heatYears"></div></div>
+            <div class="heat-wrap" id="heatWrap">
+              <div class="heat-days" aria-hidden="true"><span style="grid-row:1">一</span><span style="grid-row:3">三</span><span style="grid-row:5">五</span></div>
+              <div class="heat-scroll" id="heatScroll">
+                <div class="heat-months" id="heatMonths"></div>
+                <div class="heat" id="heatGrid"></div>
+              </div>
+            </div>
+            <div class="heat-scale" aria-hidden="true">少<i data-l="0"></i><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="4"></i>多</div>
           </div>
         </section>
         <section class="card table-card">
@@ -577,7 +627,8 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   // edit：时间线里正在编辑 / 新建记录的弹窗草稿 { id: 记录 id 或 'new', sd, st, ed, et, itemId, note }
   // point：折线图上选中的数据点（lineBk.list 的下标），-1 表示没选；选了之后饼图只统计这个时间桶
   // preview：预览模式，把今天当作已结束来统计（默认不计入今天）；不持久化
-  const ui = { date: dayKey(Date.now()), edit: null, preset: '7d', from: '', to: '', gran: 'auto', point: -1, preview: false };
+  // heatYear：热力图显示的年份，0 = 跟着筛选范围走（范围最后一天所在的那一年），换范围时清掉；不持久化
+  const ui = { date: dayKey(Date.now()), edit: null, preset: '7d', from: '', to: '', gran: 'auto', point: -1, preview: false, heatYear: 0 };
   const itemById = id => state.items.find(i => i.id === id);
   // 进行中的计时，截至当前时刻：主页饼图会算上它，统计看板不算（见 sessionsIn）
   const allSessions = () => state.running
@@ -595,6 +646,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     filterBtn = $('#filterBtn'), filterLabel = $('#filterLabel'), filterPop = $('#filterPop'), rangeFilter = $('#rangeFilter'), quickSel = $('#quickSel'),
     fromDate = $('#fromDate'), toDate = $('#toDate'), granSel = $('#granSel'), customDaysWrap = $('#customDaysWrap'),
     customDaysInput = $('#customDays'), importFile = $('#importFile'), editModal = $('#editModal'), editForm = $('#editForm'),
+    heatHead = $('#heatHead'), heatYears = $('#heatYears'), heatWrap = $('#heatWrap'), heatScroll = $('#heatScroll'), heatMonths = $('#heatMonths'), heatGrid = $('#heatGrid'),
     editTitle = $('#editTitle'), previewChk = $('#previewChk'), settingsBtn = $('#settingsBtn'), settingsModal = $('#settingsModal'), settingsForm = $('#settingsForm'),
     dayStartInput = $('#dayStartInput'), goalDayInput = $('#goalDay'), goalWeekInput = $('#goalWeek'), goalMonthInput = $('#goalMonth'), goalYearInput = $('#goalYear');
 
@@ -1137,6 +1189,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     ].map(([v, l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
     renderStatsPie(from, to);
     renderTable(dayBk, activeDays, onlyToday);
+    renderHeat(from, to);
     drawLine();
   }
 
@@ -1165,6 +1218,69 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     }
     html += `<tr class="total"><td>合计（${activeDays.length} 天）</td>` + cols.map(c => `<td>${fmtDur(c.ms)}</td>`).join('') + `<td>${fmtDur(cols.reduce((a, c) => a + c.ms, 0))}</td></tr></tbody></table>`;
     tableWrap.innerHTML = html;
+  }
+
+  // 热力图：仿 GitHub 的一年格子（一列一周、周一起、一行一个星期几），格子颜色是当天的总时长，口径同折线图的天粒度（记录按起点归属、整条计入）。
+  // heat 记着网格的起止和列数、每天的桶和格子边长；显示哪一年由 ui.heatYear 决定（0 = 跟着筛选范围走），年份标签可以切到别的年份
+  const heat = { start: 0, end: 0, cols: 0, bk: null, cell: 0 };
+
+  function renderHeat(from, to) {
+    if (!ui.heatYear) ui.heatYear = new Date(addDays(to, -1)).getFullYear(); // 范围最后一天（to 是下一天的起点，直接减 1ms 还落在同一天的凌晨）
+    const y = ui.heatYear;
+    // 网格：第一列是 1 月 1 日所在的那一周（周一起），最后一列盖住 12 月 31 日，共 53 或 54 列。
+    // 日期是纯日历运算，再由 dayStartOf 取每日起点——不能走 addDays：它经过 startOfDay，0 点早于每日起点，会被归到前一天
+    const jan1 = new Date(y, 0, 1), lead = (jan1.getDay() + 6) % 7; // lead：1 月 1 日前面补齐整周的天数
+    const days = Math.round((new Date(y + 1, 0, 1) - jan1) / DAY);
+    heat.cols = Math.ceil((lead + days) / 7);
+    heat.start = dayStartOf(calKey(new Date(y, 0, 1 - lead))); heat.end = addDays(heat.start, heat.cols * 7);
+    // 统计截止点同折线图（默认不计今天，预览模式算上），但不看筛选范围的终点：看别的年份时范围管不着
+    const today = startOfDay(Date.now());
+    const bk = heat.bk = buildBuckets(heat.start, heat.end, 'day'); // 每个桶就是一格
+    distribute(sessionsIn(heat.start, Math.min(heat.end, ui.preview ? addDays(today, 1) : today), false), bk);
+    const inY = i => i >= lead && i < lead + days; // 这一格的日子属不属于这一年（前后补齐整周的不算）
+    // 分级同 GitHub：这一年有记录的天按时长排序，25 / 50 / 75 分位是三道门槛，把有记录的天分成四级（时长越长越深）
+    const vals = bk.list.filter((b, i) => b.total > 0 && inY(i)).map(b => b.total).sort((a, b) => a - b);
+    const q = k => vals.length ? vals[Math.floor((vals.length - 1) * k / 4)] : 0;
+    const t1 = q(1), t2 = q(2), t3 = q(3);
+    const level = ms => ms > 0 ? 1 + (ms > t1) + (ms > t2) + (ms > t3) : 0;
+    let html = '', months = '';
+    bk.list.forEach((b, i) => {
+      const d = new Date(b.start);
+      if (inY(i) && d.getDate() === 1) months += `<span class="heat-month" style="grid-column:${Math.floor(i / 7) + 1}">${d.getMonth() + 1}月</span>`; // 月份标在含 1 号的那一列（第一列一定有 1 月 1 日）
+      // data-b：这一天对应的折线图时间桶（天 / 周 / 月 / 年取决于粒度），不在筛选范围内为 -1；已计入统计（今天、未来的日子不算）的才能点
+      const bi = inY(i) && b.start >= from && b.start < to ? lineBk.idx(b.start) : -1;
+      const on = bi >= 0 && lineBk.list[bi] && lineBk.list[bi].on;
+      const cls = ['heat-cell', !inY(i) && 'void', on && 'click', inY(i) && b.start === today && 'today'].filter(Boolean).join(' ');
+      html += `<span class="${cls}" data-l="${inY(i) ? level(b.total) : 0}" data-b="${bi}" data-i="${i}"></span>`;
+    });
+    // 年份标签：有记录的年份（按起点归属的那一天算）、今年和当前显示的年份
+    const years = new Set([y, new Date(today).getFullYear()]);
+    for (const s of state.sessions) years.add(new Date(startOfDay(s.start)).getFullYear());
+    heatYears.innerHTML = [...years].sort((a, b) => a - b).map(v => `<button type="button" data-y="${v}"${v === y ? ' class="on"' : ''}>${v}</button>`).join('');
+    heatMonths.innerHTML = months;
+    heatMonths.style.setProperty('--cols', heat.cols);
+    heatGrid.innerHTML = html;
+    markHeatSel();
+    layoutHeat();
+  }
+
+  // 折线图上选了时间桶时，热力图里不属于它的格子淡显；选中的桶不在显示的这一年里时都不动
+  function markHeatSel() {
+    const b = ui.point >= 0 && lineBk && lineBk.list[ui.point];
+    const touch = !!b && b.start < heat.end && b.end > heat.start;
+    heatGrid.querySelectorAll('.heat-cell').forEach(c => c.classList.toggle('dim', touch && +c.dataset.b !== ui.point));
+  }
+
+  // 热力图格子的大小：按卡片宽度算，一行放得下整年时格子最大 13px，放不下（窄屏）缩到 7px，再窄就横向滚动（见样式）。
+  // 统计页隐藏时量不到宽度，切回来时再算（route）；卡片宽度变化由标题行上的 ResizeObserver 触发（见启动）
+  function layoutHeat() {
+    if (statsView.hidden || !heat.cols) return;
+    const w = heatScroll.clientWidth;
+    if (!w) return; // 刚显示出来、还没排出尺寸：先沿用样式里的默认值，等 ResizeObserver 的下一帧再算（否则会被最小值钳成 7px）
+    const cell = Math.max(7, Math.min(13, Math.floor((w - (heat.cols - 1) * 3) / heat.cols))); // 3 是格子间距
+    if (cell === heat.cell) return;
+    heat.cell = cell;
+    heatWrap.style.setProperty('--cell', cell + 'px');
   }
 
   // ---------- 画布图表 ----------
@@ -1533,8 +1649,8 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   filterBtn.onclick = () => toggleFilter(filterPop.hidden);
   document.addEventListener('pointerdown', e => { if (!filterPop.hidden && !rangeFilter.contains(e.target)) toggleFilter(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !filterPop.hidden) toggleFilter(false); });
-  // 换了范围：折线图上选中的数据点对不上原来的时间了，清掉
-  const applyRange = () => { ui.point = -1; syncRangeControls(); renderStats(); };
+  // 换了范围：折线图上选中的数据点对不上原来的时间了，清掉；热力图的年份回到范围所在的那一年
+  const applyRange = () => { ui.point = -1; ui.heatYear = 0; syncRangeControls(); renderStats(); };
   quickSel.onclick = e => {
     const b = e.target.closest('button[data-preset]');
     if (!b) return;
@@ -1610,7 +1726,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   function selectPoint(i) {
     ui.point = i;
     const { from, to } = getRange();
-    renderStatsPie(from, to); drawLine();
+    renderStatsPie(from, to); drawLine(); markHeatSel();
   }
   lineCanvas.addEventListener('click', e => {
     if (!lineGeom) return;
@@ -1620,6 +1736,40 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     showLineTip(i, e.clientX, e.clientY); // 选中状态变了，提示里那句话跟着换
   });
   pieBack.onclick = () => selectPoint(-1);
+  // 热力图：切年份、悬停提示、点格子选中（或取消）折线图上包含这一天的时间桶，饼图跟着切换
+  heatYears.onclick = e => {
+    const b = e.target.closest('button[data-y]');
+    if (!b || +b.dataset.y === ui.heatYear) return;
+    ui.heatYear = +b.dataset.y;
+    hideTip();
+    const { from, to } = getRange();
+    renderHeat(from, to);
+  };
+  // 热力图某个格子的悬浮提示：日期、总时长、前几个事项，以及为什么没有数据（还没到、今天没结束、不在筛选范围内）或点一下能做什么
+  function showHeatTip(cell, x, y) {
+    const b = heat.bk.list[+cell.dataset.i], bi = +cell.dataset.b, bucket = bi >= 0 ? lineBk.list[bi] : null; // bucket：这一天所在的折线图时间桶，不在筛选范围内时为 null
+    const today = b.start === startOfDay(Date.now());
+    const why = b.start > Date.now() ? '还没到' : today && !ui.preview ? '今天还没结束，默认不计入统计' : !bucket ? '不在筛选范围内' : '';
+    const parts = [...b.byItem].map(([id, ms]) => ({ it: itemById(id), ms })).filter(p => p.it).sort((p, q) => q.ms - p.ms);
+    showTip(`<b>${esc(b.title)}</b><br>${b.total ? `总时长 <b>${fmtDur(b.total)}</b>` : '没有记录'}`
+      + parts.slice(0, 6).map(p => `<br><span style="color:${p.it.color}">●</span> ${esc(p.it.name)} ${fmtDur(p.ms)}`).join('')
+      + (parts.length > 6 ? `<br>… 共 ${parts.length} 个事项` : '')
+      + (why ? `<br><span style="opacity:.75">${why}</span>` : '')
+      + (today && ui.preview && bucket ? '<br><span style="opacity:.75">预览：假定今天不再增加记录</span>' : '')
+      + (bucket && bucket.on ? `<br><span style="opacity:.75">${ui.point === bi ? '再点一次取消，回到整个范围的占比' : '点击查看该时段各事项占比'}</span>` : ''), x, y);
+  }
+  heatGrid.addEventListener('mousemove', e => {
+    const cell = e.target.closest('.heat-cell:not(.void)');
+    if (cell) showHeatTip(cell, e.clientX, e.clientY); else hideTip(); // 补齐整周的空格子没有提示
+  });
+  heatGrid.addEventListener('mouseleave', hideTip);
+  heatGrid.addEventListener('click', e => {
+    const cell = e.target.closest('.heat-cell.click'); // 只有筛选范围内、已计入统计的格子能点
+    if (!cell) return;
+    const bi = +cell.dataset.b;
+    selectPoint(ui.point === bi ? -1 : bi);
+    showHeatTip(cell, e.clientX, e.clientY); // 选中状态变了，提示里那句话跟着换
+  });
 
   // ---------- 启动 ----------
   syncRangeControls();
@@ -1627,8 +1777,10 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   route();
   setInterval(tick, 500);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); renderStats(); } });
-  const ro = new ResizeObserver(() => { statsPie.draw(); homePie.draw(); drawLine(); });
-  document.querySelectorAll('.chart-box').forEach(el => ro.observe(el));
+  const ro = new ResizeObserver(() => { statsPie.draw(); homePie.draw(); drawLine(); layoutHeat(); });
+  document.querySelectorAll('.chart-box:not(.heat-box)').forEach(el => ro.observe(el));
+  // 热力图观察它的标题行：layoutHeat 会改热力图块自己的高度，在 ResizeObserver 回调里改被观察元素的尺寸会触发循环告警；标题行的宽度跟着卡片走，高度不受格子大小影响
+  ro.observe(heatHead);
   ro.observe(homePieCanvas);
 })();
 </script>
