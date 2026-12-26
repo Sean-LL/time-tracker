@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 同 icon.svg，但底色铺满整张、不留圆角：安卓（maskable）和 iOS 主屏幕会自己裁形状，图案收在中间 80% 的安全区内 -->
+  <rect width="512" height="512" fill="#1b1f24"/>
+  <path d="M202 96h108" fill="none" stroke="#fff" stroke-width="36" stroke-linecap="round"/>
+  <circle cx="256" cy="286" r="132" fill="none" stroke="#fff" stroke-width="36"/>
+  <path d="M256 212v74l42 42" fill="none" stroke="#fff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

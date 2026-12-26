@@ -1,7 +1,7 @@
 # AGENTS.md — time-tracker (学习时长记录)
 
 ## What this is
-A single-file study-time tracking web app: **everything lives in `index.html`** (HTML + CSS + JS, ~1990 lines). No build step, no dependencies, no package manager, not a git repo. Open `index.html` directly in a browser (or serve it statically) to run.
+A study-time tracking web app with no build step, no dependencies and no package manager. The app itself is still all in `index.html` (HTML + CSS + JS, ~2000 lines); the only other files are the PWA shell (`manifest.json`, `sw.js`, `icons/`) and `.nojekyll`. It is a git repo meant to be deployed as a static site on GitHub Pages from the branch root (a project site, so it lives under `https://<user>.github.io/time-tracker/`). Open `index.html` directly in a browser, or serve the folder statically, to run it locally.
 
 ## Structure of index.html
 All code is inside one IIFE (`<script>` at the bottom, `'use strict'`). Sections are marked with Chinese banner comments, in order:
@@ -14,10 +14,11 @@ All code is inside one IIFE (`<script>` at the bottom, `'use strict'`). Sections
 7. 画布图表 (hand-rolled Canvas 2D pie & line charts — no chart library; each pie is an instance from `createPie`)
 8. 导入/导出 (JSON/CSV)
 9. 事件 / 启动
+10. Service Worker (PWA): registers `sw.js`, only when the page was opened over http(s)
 
 ## Conventions & rules
 - **UI language is Chinese (zh-CN)**: user-facing text, comments, and code section banners are Chinese. Match this.
-- No frameworks, no imports, no external files. Any new feature should stay in `index.html` unless the user asks otherwise.
+- No frameworks, no imports, no build step. App code lives in `index.html`; the single-file rule is lifted, but splitting it up is only worth doing when the user asks for it. The only other files are the PWA shell (`manifest.json`, `sw.js`, `icons/`) and `.nojekyll`.
 - All user strings inserted into HTML must go through `esc()`; all strings appended via `innerHTML` in charts/toasts too.
 - Timestamps are ms epoch, rounded to whole minutes (`roundMin`); durations stored as `start`/`end` ms in sessions `{ id, itemId, start, end, note? }`.
 - A day starts at the configured 每日起点 (`state.settings.dayStart`, minutes after midnight, default 05:00): `startOfDay()`/`dayKey()` subtract `dayOffset()` before taking the calendar day, so every bucket (day, week, month, year) also starts there. A session belongs to the day / bucket containing its **start** and is never split or clipped: `sessionsIn(from, to, live)` filters by start and is the single source for the home pie and the stats board, and the timeline lists those same whole sessions and shows no total. `dayKey()` is that attributed day; wherever a date is combined with a clock time to rebuild a timestamp (the edit form's `draftTs()`, the CSV 日期 column) use the calendar date `calKey()` instead, or early-morning sessions shift by a day.
@@ -44,6 +45,16 @@ All code is inside one IIFE (`<script>` at the bottom, `'use strict'`). Sections
 - `tick()` calls `syncRangeControls()` and `renderStats()` when `dayKey(Date.now())` changes, so a page left open across the 每日起点 moves "today" on its own.
 - The stats range filter is a single dropdown: date inputs (left) and quick presets (right) are kept in sync by `syncRangeControls()`.
 - The stats range filter closes as soon as a quick preset is picked or a date is chosen (but not while a date is being typed segment by segment).
+
+## PWA & GitHub Pages
+- Deployed from the branch root as a GitHub Pages project site, i.e. under a subpath (`/<repo>/`), so **every path is relative**: manifest `start_url` / `scope` are `./`, the manifest's icon `src`s are relative to `manifest.json`, `sw.js` is registered as `'sw.js'` (its scope is its own directory) and precaches `./…` URLs, which resolve against its own URL. Never write a root-absolute path (`/icons/…`) — it 404s on GitHub Pages. `.nojekyll` turns Jekyll off. GitHub Pages' CDN caches for 10 minutes, so a new deploy can take that long to show up.
+- `manifest.json`: name / short_name 学习时长记录, `display: standalone`, `background_color` and `theme_color` = the page's `--bg` (there is deliberately no brand color). Icons: 192 and 512 PNGs (`any`) plus one 512 `maskable` PNG — Chrome's install criteria need the 192 / 512 pair.
+- Icons in `icons/`: `icon.svg` (rounded corners, transparent outside — the app icon, also the favicon) and `icon-maskable.svg` (the same drawing on a full-bleed square, for Android's maskable icons and iOS's `apple-touch-icon.png`; the OS clips the shape, so the drawing stays inside the central 80% safe zone). The drawing is the sidebar's stopwatch brand mark blown up — ink `#1b1f24` background, white crown / dial / hands; change one SVG, change the other. The PNGs are rendered from them: headless Chrome (`chrome --headless=new --screenshot=out.png --window-size=512,512 --force-device-scale-factor=2 --default-background-color=00000000 file:///…/icon.svg`) gives a 1024px render, downscaled with Lanczos to 512 / 192 (rounded) and 512 / 180 (full-bleed → `apple-touch-icon.png`). iOS ignores SVG for `apple-touch-icon`, hence the PNG.
+- `sw.js`: precaches the page, the manifest and the icons; navigations are network-first with the cached `index.html` as the offline fallback, every other same-origin GET is cache-first with a background refresh (stale-while-revalidate). It calls `skipWaiting()` + `clients.claim()`, so a new version takes over at once. **Bump `VERSION` whenever `index.html`, `manifest.json` or a file in `icons/` changes** — the cache is `PREFIX + VERSION`, and activation deletes only this app's caches carrying another version, nothing else on the origin (see the next point).
+- Several sites can share one GitHub Pages origin: every project of a user lives under `https://<user>.github.io/<repo>/`, so they share localStorage, Cache Storage and the service-worker registrations. This app stays out of the others' way as long as it sits under its own subpath: the scope of its `sw.js` is its own directory (`/time-tracker/`), so it never sees another app's requests, and its cache name carries the `time-tracker-` prefix. **Don't deploy it at the root of a user site that also hosts other projects**: the scope would become `/`, it would control every page on the origin and, offline, answer any of their navigations with this app's cached `index.html`. Never "clean up" by deleting every cache that isn't the current one — that wipes the other apps' caches; filter on `PREFIX`. If another app copies this `sw.js`, it needs its own `PREFIX` and its own localStorage key.
+- The service worker is registered only over http(s) (`file://` can't register one) and a failed registration is ignored: opening `index.html` directly must keep working exactly as before, just without offline caching. Localhost counts as secure, so `python -m http.server` is enough to test it.
+- The installed app opens at `start_url: "./"` with no hash: `route()` must keep treating every hash other than `#/stats` as the home view, or the installed app starts blank.
+- Data is still localStorage, which is per origin — and therefore shared by every app on the same Pages origin, which is why the key is app-specific (`time-tracker-demo-v1`): on desktop and Android the installed app and the browser tab share the same records; on iOS a home-screen web app gets its own storage, separate from Safari's — records move between the two only through the JSON export / import.
 
 ## Gotchas
 - Canvases have zero size while their view is hidden — charts are drawn on route change (`route()`: `renderStats()` / `renderHomePie()`), not only at startup; a `ResizeObserver` redraws on resize.

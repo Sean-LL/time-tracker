@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 应用图标：侧边栏品牌标志的秒表放大。墨色圆角方底 + 白色表冠、表盘、指针；圆角外透明，给不支持 maskable 的场合（桌面、书签栏）用 -->
+  <rect width="512" height="512" rx="116" fill="#1b1f24"/>
+  <path d="M202 96h108" fill="none" stroke="#fff" stroke-width="36" stroke-linecap="round"/>
+  <circle cx="256" cy="286" r="132" fill="none" stroke="#fff" stroke-width="36"/>
+  <path d="M256 212v74l42 42" fill="none" stroke="#fff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

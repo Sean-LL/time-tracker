@@ -3,6 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<!-- PWA：manifest、图标和主题色。路径都写成相对的——站点部署在 GitHub Pages 的 /<仓库名>/ 子目录下 -->
+<meta name="theme-color" content="#f4f5f7" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
 <title>学习时长记录</title>
 <style>
 :root {
@@ -1986,6 +1992,12 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   // 热力图观察它的标题行：layoutHeat 会改热力图块自己的高度，在 ResizeObserver 回调里改被观察元素的尺寸会触发循环告警；标题行的宽度跟着卡片走，高度不受格子大小影响
   ro.observe(heatHead);
   ro.observe(homePieCanvas);
+
+  // ---------- Service Worker（PWA）----------
+  // 只有通过 http(s) 打开才注册：直接双击 index.html（file://）时用不了，注册会报错。sw.js 和页面在同一目录，作用域就是该目录（GitHub Pages 上是 /<仓库名>/）
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register('sw.js').catch(() => {}); // 注册失败（如离线时第一次打开）不影响页面本身
+  }
 })();
 </script>
 </body>
