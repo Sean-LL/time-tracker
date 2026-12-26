@@ -134,9 +134,11 @@ button.icon[data-action="del"]:hover { background: var(--danger); color: #fff; }
 .tl-nav > button, .tl-nav .tl-date { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 8px; border-color: transparent; background: transparent; color: var(--muted); }
 .tl-nav > button:hover, .tl-nav .tl-date:hover { background: var(--soft); color: var(--text); }
 .tl-nav .tl-date { color: var(--text); } /* 盖过上面的导航按钮规则：日期文字用正文色（字号、数字字体已写在 .tl-date 上） */
-/* 日历弹层：点日期按钮弹出当月月历，点某天直接跳过去（弹层配方同统计筛选面板的 .filter-pop） */
+/* 日历弹层：点日期按钮弹出当月月历，点某天直接跳过去 */
 .cal { position: relative; flex: 1; min-width: 0; display: flex; justify-content: center; } /* 日期按钮收窄成文字宽度、在中槽居中（悬停底色只比文字稍宽），弹层仍以整个中槽为中心 */
-.cal-pop { position: absolute; z-index: 5; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); width: 264px; padding: 12px 14px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(20, 24, 30, .16); }
+/* 弹层（这里的月历、编辑记录的时间选择 .dt-pop、统计的筛选面板 .filter-pop）都是白底描边、带阴影的卡片 */
+.cal-pop, .dt-pop, .filter-pop { background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(20, 24, 30, .16); }
+.cal-pop { position: absolute; z-index: 5; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); width: 264px; padding: 12px 14px; }
 .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .cal-head button { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0; border: 0; background: transparent; color: var(--muted); }
 .cal-head button:hover { background: var(--soft); color: var(--text); }
@@ -182,15 +184,48 @@ button.icon[data-action="del"]:hover { background: var(--danger); color: #fff; }
 /* 编辑 / 新建记录的弹窗：压在页面之上、提示条之下；卡片靠 margin: auto 居中，高度超出时可以滚动 */
 .modal { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9; display: flex; overflow-y: auto; padding: 16px; background: rgba(20, 24, 30, .5); }
 .modal-card { margin: auto; width: min(600px, 100%); border: 0; border-radius: 16px; box-shadow: 0 24px 60px rgba(20, 24, 30, .3); }
-/* 表单：两列（开始｜结束、事项｜备注），操作按钮独占一行靠右；窄屏排成一列 */
+/* 表单：标签在左、字段在右；设置弹窗里两个字段并排成两列，操作按钮独占一行靠右；窄屏排成一列。编辑记录的表单是一行一个字段的单列（#editForm） */
 .edit-form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 16px; align-items: center; }
-.edit-form label { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.edit-form label > span { flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.edit-form label, .edit-form .dt-field { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.edit-form label > span, .edit-form .dt-field > span { flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .edit-form input, .edit-form select { padding: 4px 8px; font-size: 13px; }
-.edit-form input[type=date] { width: 132px; }
 .edit-form input[type=time] { width: 96px; }
 .edit-form input[type=number] { width: 96px; }
 .edit-form .note-field input { flex: 1; min-width: 0; }
+#editForm { grid-template-columns: minmax(0, 1fr); }
+#editForm select { flex: 1; min-width: 0; } /* 事项和上面的时间块、下面的备注一样撑满一行 */
+/* 编辑记录的「时间」块：起止日期和时间写成一段（同一天只写一次日期，后面是时长），做成一个和输入框等高、撑满一行的按钮；点开是下面的弹层 */
+.dt { position: relative; flex: 1; min-width: 0; }
+.dt-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 4px 8px; font-family: var(--font-num); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dt-btn svg { color: var(--muted); }
+.dt-btn .chev { margin-left: auto; } /* 下拉箭头靠右端 */
+#dtLabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#dtLabel .dur { margin-left: 8px; font-weight: 400; color: var(--muted); }
+.dt-btn[aria-expanded="true"] { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); } /* 弹层开着时像聚焦的输入框 */
+/* 弹层：两栏（开始｜结束），每栏一张月历 + 一个时间选择器。宽度跟着内容走（约 790px），比弹窗的卡片宽，所以位置由脚本定（placePicker）：
+   以块为中心、不出视口，下面放不下就往上弹，再放不下（矮窗口）就限高、内部滚动。限高出了滚动条时两栏按比例收一点（max-width），不出横向滚动条 */
+.dt-pop { position: absolute; z-index: 5; display: flex; gap: 16px; padding: 10px; width: max-content; max-width: calc(100vw - 32px); overflow: auto; }
+.dt-col { flex: none; width: 374px; max-width: calc(50% - 8px); }
+.dt-col .cal-head { margin-bottom: 4px; }
+.dt-col .cal-cap { padding-top: 2px; }
+.dt-col .cal-day { height: 30px; }
+.dt-role { font-size: 12px; color: var(--muted); }
+.dt-nav { display: flex; align-items: center; } /* ‹ 月份 › 挨在一起靠右，左边是「开始」「结束」 */
+/* 时间选择器：小时在左（每行 4 个）、分钟在右（每行 10 个），都是 6 行、全部平铺，点一下就选；选中同月历的日子（浅底加粗）。栏不够宽时分钟换到小时下面 */
+.tp { display: flex; flex-wrap: wrap; gap: 8px 10px; margin-top: 8px; }
+.tp-hours { flex: none; width: 126px; } /* 4 × 30 + 3 × 2 */
+.tp-mins { flex: 1 1 230px; min-width: 0; } /* 放不下 230px（格子会窄于 21px）就换到小时下面 */
+.tp-cap { margin-bottom: 4px; font-size: 12px; color: var(--muted); }
+.tp-grid { display: grid; gap: 2px; }
+.tp-hours .tp-grid { grid-template-columns: repeat(4, 1fr); }
+.tp-mins .tp-grid { grid-template-columns: repeat(10, 1fr); }
+.tp-cell { height: 26px; padding: 0; border: 0; background: transparent; border-radius: 6px; font-family: var(--font-num); font-size: 13px; font-variant-numeric: tabular-nums; }
+.tp-cell:hover { background: var(--soft); }
+.tp-cell.on { background: var(--primary-soft); font-weight: 700; }
+.tp-cell:focus-visible { outline-offset: -2px; } /* 焦点环收在格子内，不压到相邻格子 */
+@media (max-width: 819px) { .dt-pop { flex-direction: column; } .dt-col { max-width: 100%; } } /* 窄屏放不下两栏：上下排 */
+/* 不高的窗口（940px 以下）：弹窗靠顶放，不垂直居中——时间弹层有 460 多px 高，弹窗居中时块下面只剩半个屏幕多一点，放不下 */
+@media (max-height: 940px) { #editModal { align-items: flex-start; } #editModal .modal-card { margin-top: 0; } }
 /* 设置弹窗在同一张表单里分组：组标题独占一行（跨两列），上面的细线把组和组隔开，字段接着按两列排；数据组是一排点了立即生效的按钮 */
 .edit-form .set-head { grid-column: 1 / -1; margin: 6px 0 0; padding-top: 14px; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.4; font-weight: 700; }
 .edit-form .set-head:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
@@ -200,7 +235,7 @@ button.icon[data-action="del"]:hover { background: var(--danger); color: #fff; }
 .set-hint { display: inline-flex; cursor: help; }
 .set-hint:hover { color: var(--text); }
 .edit-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
-@media (max-width: 640px) { .modal { padding: 10px; } .edit-form { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .modal { padding: 10px; } .edit-form { grid-template-columns: minmax(0, 1fr); } .dt-pop { max-width: calc(100vw - 20px); } }
 
 /* 统计 */
 /* 页头：标题在左，筛选 / 粒度在右 */
@@ -215,7 +250,7 @@ button.icon[data-action="del"]:hover { background: var(--danger); color: #fff; }
 .filter-btn b { font-weight: 700; color: var(--text); }
 .filter-btn #filterLabel > span { margin-left: 6px; }
 .filter-btn span, .filter-btn svg { color: var(--muted); font-variant-numeric: tabular-nums; }
-.filter-pop { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; display: flex; gap: 18px; padding: 14px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(20, 24, 30, .16); }
+.filter-pop { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; display: flex; gap: 18px; padding: 14px 16px; }
 .filter-cap { margin-bottom: 6px; font-size: 12px; color: var(--muted); }
 .filter-dates { display: flex; flex-direction: column; gap: 10px; padding-right: 18px; border-right: 1px solid var(--border); }
 .filter-dates input { display: block; width: 150px; }
@@ -516,11 +551,34 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
 </div>
 <div id="tip"></div>
 <div id="toast"></div>
-<!-- 时间线：编辑 / 新建记录的弹窗，表单内容由脚本填入 -->
+<!-- 时间线：编辑 / 新建记录的弹窗。起止日期和时间合成一个「时间」块，点开是弹层——左开始、右结束，各一张月历 + 一个时间选择器（小时在左每行 4 个、分钟在右每行 10 个，都是 6 行）；
+     块上的文字、月历格子、事项选项由脚本填，其余是写死的 -->
 <div class="modal" id="editModal" hidden>
   <div class="card modal-card" role="dialog" aria-modal="true" aria-labelledby="editTitle">
     <h2 id="editTitle">编辑记录</h2>
-    <form id="editForm" class="edit-form" autocomplete="off"></form>
+    <form id="editForm" class="edit-form" autocomplete="off">
+      <!-- 时间块不用 label 包：label 会把点在它内容上的点击转给关联的按钮，点弹层里的文字就会把弹层关掉 -->
+      <div class="dt-field"><span id="dtCap">时间</span>
+        <div class="dt" id="dtWrap">
+          <button type="button" class="dt-btn" id="dtBtn" title="选择开始和结束时间" aria-haspopup="true" aria-expanded="false" aria-labelledby="dtCap dtLabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span id="dtLabel"></span><svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="dt-pop" id="dtPop" role="group" aria-label="开始和结束时间" hidden>
+            <div class="dt-col" data-side="0" role="group" aria-label="开始">
+              <div class="cal-head"><span class="dt-role">开始</span><span class="dt-nav"><button type="button" class="small" data-nav="-1" title="上个月" aria-label="上个月"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><span class="cal-month"></span><button type="button" class="small" data-nav="1" title="下个月" aria-label="下个月"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></span></div>
+              <div class="cal-grid" data-cols="7"></div>
+              <div class="tp"><div class="tp-hours" role="group" aria-label="小时"><div class="tp-cap">时</div><div class="tp-grid" data-cols="4"></div></div><div class="tp-mins" role="group" aria-label="分钟"><div class="tp-cap">分</div><div class="tp-grid" data-cols="10"></div></div></div>
+            </div>
+            <div class="dt-col" data-side="1" role="group" aria-label="结束">
+              <div class="cal-head"><span class="dt-role">结束</span><span class="dt-nav"><button type="button" class="small" data-nav="-1" title="上个月" aria-label="上个月"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><span class="cal-month"></span><button type="button" class="small" data-nav="1" title="下个月" aria-label="下个月"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></span></div>
+              <div class="cal-grid" data-cols="7"></div>
+              <div class="tp"><div class="tp-hours" role="group" aria-label="小时"><div class="tp-cap">时</div><div class="tp-grid" data-cols="4"></div></div><div class="tp-mins" role="group" aria-label="分钟"><div class="tp-cap">分</div><div class="tp-grid" data-cols="10"></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <label><span>事项</span><select data-f="itemId" id="editItem"></select></label>
+      <label class="note-field"><span>备注</span><input data-f="note" id="editNote" maxlength="100" placeholder="如：背单词30min"></label>
+      <span class="edit-actions"><button type="button" data-action="cancel">取消</button><button type="submit" class="primary">保存</button></span>
+    </form>
   </div>
 </div>
 <!-- 设置：一张表单分三组——常规（每日起点：之前的时间算作前一天）、统计（各粒度的达标标准，折线图上画成标准线）、数据（导入 / 导出，点了立即生效，不用点保存） -->
@@ -605,6 +663,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   // 一条记录：{ id, itemId, start, end, note? }，起止时间是取整到分钟的时间戳
   const makeSession = (itemId, start, end, note) => { const s = { id: uid(), itemId, start, end }; if (note) s.note = note; return s; };
 
+  // state.lastItem：最近一次新增记录的事项（表单添加、计时结束都算；导入、示例数据不算），新建记录时事项默认用它
   function load() {
     let raw = null;
     try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { /* 损坏的数据按空处理 */ }
@@ -616,12 +675,13 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
       .map(x => { const rec = { id: x.id, itemId: x.itemId, start: x.start, end: x.end }; const note = cleanNote(x.note); if (note) rec.note = note; return rec; })
       .sort((a, b) => a.start - b.start);
     const running = s.running && ids.has(s.running.itemId) && Number.isFinite(s.running.startedAt) ? s.running : null;
+    const lastItem = typeof s.lastItem === 'string' && ids.has(s.lastItem) ? s.lastItem : null; // 那个事项已经不在了就当没有
     // 设置逐项校验，缺的、不对的回落默认值
     const cs = s.settings && typeof s.settings === 'object' ? s.settings : {}, cg = cs.goal && typeof cs.goal === 'object' ? cs.goal : {};
     const dayStart = Number.isInteger(cs.dayStart) && cs.dayStart >= 0 && cs.dayStart < 1440 ? cs.dayStart : DEFAULT_SETTINGS.dayStart;
     const goal = {};
     for (const g of Object.keys(DEFAULT_SETTINGS.goal)) { const v = cg[g]; goal[g] = Number.isFinite(v) && v >= 0 ? Math.round(v) : DEFAULT_SETTINGS.goal[g]; }
-    return { items, sessions, running, settings: { dayStart, goal } };
+    return { items, sessions, running, lastItem, settings: { dayStart, goal } };
   }
   const save = () => localStorage.setItem(KEY, JSON.stringify(state));
   let state = load();
@@ -647,6 +707,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     filterBtn = $('#filterBtn'), filterLabel = $('#filterLabel'), filterPop = $('#filterPop'), rangeFilter = $('#rangeFilter'), quickSel = $('#quickSel'),
     fromDate = $('#fromDate'), toDate = $('#toDate'), granSel = $('#granSel'), customDaysWrap = $('#customDaysWrap'),
     customDaysInput = $('#customDays'), importFile = $('#importFile'), editModal = $('#editModal'), editForm = $('#editForm'),
+    editItem = $('#editItem'), editNote = $('#editNote'), dtWrap = $('#dtWrap'), dtBtn = $('#dtBtn'), dtLabel = $('#dtLabel'), dtPop = $('#dtPop'),
     heatHead = $('#heatHead'), heatYears = $('#heatYears'), heatWrap = $('#heatWrap'), heatScroll = $('#heatScroll'), heatMonths = $('#heatMonths'), heatGrid = $('#heatGrid'),
     editTitle = $('#editTitle'), previewChk = $('#previewChk'), settingsBtn = $('#settingsBtn'), settingsModal = $('#settingsModal'), settingsForm = $('#settingsForm'),
     dayStartInput = $('#dayStartInput'), goalDayInput = $('#goalDay'), goalWeekInput = $('#goalWeek'), goalMonthInput = $('#goalMonth'), goalYearInput = $('#goalYear');
@@ -686,6 +747,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     const s = makeSession(r.itemId, start, end, cleanNote(r.note));
     state.sessions.push(s);
     state.sessions.sort((a, b) => a.start - b.start);
+    state.lastItem = r.itemId;
     return s;
   }
 
@@ -750,6 +812,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     state.items = state.items.filter(i => i.id !== id);
     state.sessions = state.sessions.filter(s => s.itemId !== id);
     if (state.running && state.running.itemId === id) state.running = null;
+    if (state.lastItem === id) state.lastItem = null;
     save(); renderAll();
   }
 
@@ -768,7 +831,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
       const today = dayKey(Date.now()) === ui.date;
       const start = today ? roundMin(Date.now()) : Math.max(dayStartOf(ui.date), parseDay(ui.date).getTime() + 9 * 3600000); // 默认当天 09:00（每日起点晚于 9 点时取每日起点）
       const last = state.sessions[state.sessions.length - 1];
-      s = { start, end: start + 60 * MIN, itemId: last ? last.itemId : state.items[0].id };
+      s = { start, end: start + 60 * MIN, itemId: state.lastItem || (last ? last.itemId : state.items[0].id) }; // 事项默认用上次新增记录时的那个；还没有过（或那个事项已删）就退到开始时间最晚的一条记录的事项
     } else {
       s = state.sessions.find(x => x.id === id);
       if (!s) return;
@@ -778,7 +841,20 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     renderEditForm();
   }
 
+  // 草稿 → 起止时间戳：日期是自然日期，按「日期 + 时刻」拼回来（用归属日的话凌晨的记录会被挪到前一天）
+  function draftTs(d) {
+    return { start: parseDay(d.sd).getTime() + hmToMin(d.st) * MIN, end: parseDay(d.ed).getTime() + hmToMin(d.et) * MIN };
+  }
+  // 草稿里的起止时间写成一段（「时间」块上）：「12/26 09:00 – 10:00」。同一天只写一次日期；有一端不在今年（比如跨年）就都带上年份
+  function spanText(d) {
+    const yr = k => +k.slice(0, 4), thisYear = new Date().getFullYear();
+    const withYear = yr(d.sd) !== thisYear || yr(d.ed) !== thisYear;
+    const day = k => (withYear ? yr(k) + '/' : '') + md(parseDay(k));
+    return `${day(d.sd)} ${d.st} – ${d.sd === d.ed ? '' : day(d.ed) + ' '}${d.et}`;
+  }
+
   function cancelEdit() {
+    closePicker(); // 时间选择的弹层跟着弹窗一起关
     ui.edit = null;
     if (editModal.contains(document.activeElement)) document.activeElement.blur(); // 焦点还留在表单里的话先移走
     editModal.hidden = true;
@@ -787,15 +863,14 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   function saveEdit() {
     const d = ui.edit;
     if (!d) return;
-    if (!d.sd || !d.st || !d.ed || !d.et) return toast('请填写完整的开始和结束时间');
-    const start = parseDay(d.sd).getTime() + hmToMin(d.st) * MIN;
-    const end = parseDay(d.ed).getTime() + hmToMin(d.et) * MIN;
+    const { start, end } = draftTs(d);
     if (Number.isNaN(start) || Number.isNaN(end)) return toast('请填写完整的开始和结束时间');
     if (end <= start) return toast('结束时间需要晚于开始时间');
     if (!itemById(d.itemId)) return toast('请选择事项');
     const note = cleanNote(d.note);
     if (d.id === 'new') {
       state.sessions.push(makeSession(d.itemId, start, end, note));
+      state.lastItem = d.itemId; // 下次新建记录的事项默认用它
       toast('已添加记录');
     } else {
       const s = state.sessions.find(x => x.id === d.id);
@@ -1061,19 +1136,23 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   function closeCal() { calPop.hidden = true; tlDate.setAttribute('aria-expanded', 'false'); }
   function renderCal() {
     calMonth.textContent = `${cal.y}年${cal.m + 1}月`;
+    calGrid.innerHTML = calHtml(cal.y, cal.m, ui.date);
+  }
+
+  // 月历网格：一行星期几 + 固定 6 行的日子（换月时面板高度不跳），相邻月的日子退成次要色但照常可点；sel 是选中的那天。时间线的日历弹层和编辑记录的弹层共用。
+  // 有记录的日子标一个事项色的圆点，颜色取当天学得最久的事项：记录按起点归到这一天、计时中的那条也算（口径同饼图，走同一条管线）
+  function calHtml(y, m, sel) {
     const today = dayKey(Date.now());
-    // 有记录的日子标一个事项色的圆点，颜色取当天学得最久的事项：记录按起点归到这一天、计时中的那条也算（口径同饼图，走同一条管线）
     const topOf = key => { const from = dayStartOf(key); return toPieRows(itemTotals(sessionsIn(from, addDays(from, 1))))[0]; };
-    const first = new Date(cal.y, cal.m, 1);
-    const start = 1 - first.getDay(); // 网格从本月 1 号所在周的周日开始；纯自然日历运算，不走 startOfDay（免得被每日起点挪到别的日子）
+    const start = 1 - new Date(y, m, 1).getDay(); // 网格从本月 1 号所在周的周日开始；纯自然日历运算，不走 startOfDay（免得被每日起点挪到别的日子）
     let html = WEEKDAYS.map(w => `<span class="cal-cap">${w}</span>`).join('');
-    for (let i = 0; i < 42; i++) { // 固定 6 行，换月时面板高度不跳；相邻月的日子退成次要色但照常可点
-      const d = new Date(cal.y, cal.m, start + i), key = calKey(d.getTime());
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(y, m, start + i), key = calKey(d.getTime());
       const top = topOf(key), it = top && top.item; // it：这天学得最久的事项，没有记录时为 undefined
-      const cls = ['cal-day', key === ui.date && 'sel', key === today && 'today', d.getMonth() !== cal.m && 'out', it && 'has'].filter(Boolean).join(' ');
-      html += `<button type="button" class="${cls}"${it ? ` style="--c:${it.color}"` : ''} data-date="${key}">${d.getDate()}</button>`;
+      const cls = ['cal-day', key === sel && 'sel', key === today && 'today', d.getMonth() !== m && 'out', it && 'has'].filter(Boolean).join(' ');
+      html += `<button type="button" class="${cls}"${it ? ` style="--c:${it.color}"` : ''} data-date="${key}" data-i="${i}">${d.getDate()}</button>`; // data-i：格子在这一张月历里的序号（0–41），键盘方向键用它找下一个格子
     }
-    calGrid.innerHTML = html;
+    return html;
   }
 
   const NOTE_ICON = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M3 2.5h7l3 3v8H3z"/><path d="M10 2.5v3h3"/></svg>';
@@ -1093,18 +1172,108 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     </div>`;
   }
 
-  // 编辑弹窗：按 ui.edit 草稿填好表单并显示，焦点落在开始时间上
+  // 编辑记录的「时间」块和它的弹层（#dtPop）：左开始、右结束，各一张月历（calHtml，同时间线的日历）+ 一个时间选择器——小时在左每行 4 个、分钟在右每行 10 个，都是 6 行、全部平铺，点一下就选。
+  // 点到的日子 / 时刻直接写进草稿 ui.edit（sd / ed 是日期 key，st / et 是 "HH:MM"），块上的文字跟着变；弹层不自己收起（一次要改好几处），点外部、Esc 或再点一下块才收
+  const pkCols = [...dtPop.querySelectorAll('.dt-col')].map(col => ({
+    month: col.querySelector('.cal-month'), days: col.querySelector('.cal-grid'), hours: col.querySelector('.tp-hours .tp-grid'), mins: col.querySelector('.tp-mins .tp-grid'),
+    y: 0, mo: 0, // 这张月历正看着哪一年、哪一月
+  }));
+  // 小时、分钟的格子是固定的，只在启动时建一次，之后只换选中态的 class
+  const tpHtml = n => Array.from({ length: n }, (_, v) => `<button type="button" class="tp-cell" data-i="${v}" data-v="${v}" tabindex="-1">${pad2(v)}</button>`).join('');
+  pkCols.forEach(c => { c.hours.innerHTML = tpHtml(24); c.mins.innerHTML = tpHtml(60); });
+
+  // 「时间」块上的文字：起止写成一段，后面跟上时长（结束不晚于开始时不写）
+  function renderDtLabel() {
+    const { start, end } = draftTs(ui.edit);
+    dtLabel.innerHTML = esc(spanText(ui.edit)) + (end > start ? `<span class="dur">${fmtDur(end - start)}</span>` : '');
+  }
+  // 网格里只让一个格子进 Tab 顺序（匹配 target 的那个，月历里没有就第一个），其余靠方向键到达
+  function rove(grid, target) {
+    const cells = grid.querySelectorAll('[data-i]');
+    cells.forEach(b => { b.tabIndex = -1; });
+    (grid.querySelector(target) || cells[0]).tabIndex = 0;
+  }
+  // 弹层的一栏：月份标题 + 月历格子（选中草稿里的那一天）
+  function renderPkCol(i) {
+    const c = pkCols[i];
+    c.month.textContent = `${c.y}年${c.mo + 1}月`;
+    c.days.innerHTML = calHtml(c.y, c.mo, i ? ui.edit.ed : ui.edit.sd);
+    rove(c.days, '.sel');
+  }
+  // 月历翻到 key 所在的月（已经在这个月就不动）
+  function showMonth(i, key) {
+    const c = pkCols[i], p = parseDay(key);
+    if (p.getFullYear() === c.y && p.getMonth() === c.mo) return;
+    c.y = p.getFullYear(); c.mo = p.getMonth();
+    renderPkCol(i);
+  }
+  // 两个月历标上草稿里的开始 / 结束日：只换 class，不重建格子（重建会丢键盘焦点）
+  function markPkDays() {
+    pkCols.forEach((c, i) => {
+      const b = c.days.querySelector(`[data-date="${i ? ui.edit.ed : ui.edit.sd}"]`);
+      c.days.querySelectorAll('.sel').forEach(x => x.classList.remove('sel'));
+      if (b) b.classList.add('sel');
+      rove(c.days, '.sel');
+    });
+  }
+  // 两个时间选择器标上草稿里的时刻
+  function markPkTime(i) {
+    const c = pkCols[i], t = hmToMin(i ? ui.edit.et : ui.edit.st);
+    c.hours.querySelectorAll('.tp-cell').forEach(b => b.classList.toggle('on', +b.dataset.v === Math.floor(t / 60)));
+    c.mins.querySelectorAll('.tp-cell').forEach(b => b.classList.toggle('on', +b.dataset.v === t % 60));
+    rove(c.hours, '.on'); rove(c.mins, '.on');
+  }
+  // 点月历上的某一天：写进草稿。另一头因此排到了它前面（结束不晚于开始）时，另一头的日期跟着挪同样的天数——整条记录平移、时长不变；时刻不这样挪，保存时照旧检查。
+  // 点的是相邻月的日子时，这张月历翻到那个月（格子会重建，翻完把焦点还给同一天）
+  function pickDay(i, key) {
+    const d = ui.edit, o = i ? 'sd' : 'ed', days = Math.round((parseDay(key) - parseDay(i ? d.ed : d.sd)) / DAY);
+    if (i) d.ed = key; else d.sd = key;
+    const t = draftTs(d), moved = t.end <= t.start;
+    if (moved) { const p = parseDay(d[o]); d[o] = calKey(new Date(p.getFullYear(), p.getMonth(), p.getDate() + days)); } // 纯日历运算：不走 addDays（它经过 startOfDay，0 点会被归到前一天）
+    const back = pkCols[i].days.contains(document.activeElement) ? key : ''; // 焦点在这张月历的格子上时，翻页后还给同一天
+    showMonth(i, key); markPkDays();
+    if (moved) showMonth(1 - i, d[o]);
+    if (back) pkCols[i].days.querySelector(`[data-date="${back}"]`).focus();
+    renderDtLabel();
+  }
+  // 点小时 / 分钟：写进草稿，选中态和块上的文字跟着变
+  function pickTime(i, unit, v) {
+    const f = i ? 'et' : 'st', t = hmToMin(ui.edit[f]);
+    ui.edit[f] = `${pad2(unit === 'h' ? v : Math.floor(t / 60))}:${pad2(unit === 'm' ? v : t % 60)}`;
+    markPkTime(i); renderDtLabel();
+  }
+  function openPicker() {
+    pkCols.forEach((c, i) => { const p = parseDay(i ? ui.edit.ed : ui.edit.sd); c.y = p.getFullYear(); c.mo = p.getMonth(); renderPkCol(i); markPkTime(i); }); // 每次都从草稿里的那两个月看起
+    dtPop.hidden = false; dtBtn.setAttribute('aria-expanded', 'true');
+    placePicker();
+  }
+  function closePicker() {
+    dtPop.hidden = true; dtBtn.setAttribute('aria-expanded', 'false');
+    if (dtPop.contains(document.activeElement)) dtBtn.focus(); // 焦点还在弹层里的话移回块上：格子隐藏后焦点会掉到 body，键盘操作就接不上了（Tab 会从页面开头走起）
+  }
+  // 弹层比弹窗的卡片宽，位置由这里定：放在块的下面、以块为中心，左右不出视口；下面放不下而上面更宽敞时往上弹；
+  // 两边都放不下（矮窗口）就取宽敞的一边限高，弹层内部滚动。先定高度再量宽度：限高出了滚动条会把它撑宽，先量的话中心会偏。
+  // 开弹层时和窗口尺寸变化时调用
+  function placePicker() {
+    if (dtPop.hidden) return;
+    dtPop.style.top = dtPop.style.bottom = dtPop.style.maxHeight = '';
+    const r = dtWrap.getBoundingClientRect(), h = dtPop.offsetHeight, gap = 6, m = 16, vw = document.documentElement.clientWidth; // clientWidth 不含滚动条
+    const below = innerHeight - r.bottom - gap - m, above = r.top - gap - m, up = h > below && above > below;
+    dtPop.style.maxHeight = Math.max(160, Math.floor(Math.min(h, up ? above : below))) + 'px';
+    dtPop.style[up ? 'bottom' : 'top'] = r.height + gap + 'px';
+    dtPop.style.left = Math.max(m, Math.min(r.left + r.width / 2 - dtPop.offsetWidth / 2, vw - m - dtPop.offsetWidth)) - r.left + 'px';
+  }
+
+  // 编辑弹窗：按 ui.edit 草稿填好表单（事项选项、备注、时间块上的文字）并显示，焦点落在时间块上
   function renderEditForm() {
     const d = ui.edit;
     editTitle.textContent = d.id === 'new' ? '添加记录' : '编辑记录';
-    editForm.innerHTML = `
-      <label><span>开始</span><input type="date" data-f="sd" value="${d.sd}" required><input type="time" data-f="st" value="${d.st}" required></label>
-      <label><span>结束</span><input type="date" data-f="ed" value="${d.ed}" required><input type="time" data-f="et" value="${d.et}" required></label>
-      <label><span>事项</span><select data-f="itemId">${state.items.map(it => `<option value="${it.id}"${it.id === d.itemId ? ' selected' : ''}>${esc(it.name)}</option>`).join('')}</select></label>
-      <label class="note-field"><span>备注</span><input data-f="note" value="${esc(d.note)}" maxlength="100" placeholder="如：背单词30min"></label>
-      <span class="edit-actions"><button type="button" data-action="cancel">取消</button><button type="submit" class="primary">保存</button></span>`;
+    editItem.innerHTML = state.items.map(it => `<option value="${it.id}">${esc(it.name)}</option>`).join('');
+    editItem.value = d.itemId;
+    editNote.value = d.note;
+    renderDtLabel();
     editModal.hidden = false;
-    editForm.querySelector('[data-f="st"]').focus();
+    dtBtn.focus();
   }
 
   function renderTimeline() {
@@ -1613,7 +1782,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     if (btn.dataset.action === 'del') deleteSession(row.dataset.id);
     else if (btn.dataset.action === 'edit') openEdit(row.dataset.id);
   });
-  // 编辑弹窗：表单内容存进草稿；Esc 取消，Tab 只在表单内循环
+  // 编辑弹窗：表单内容存进草稿（事项、备注）；Esc 取消，Tab 只在表单内循环
   editForm.addEventListener('input', e => { const f = e.target.dataset.f; if (ui.edit && f) ui.edit[f] = e.target.value; });
   editForm.addEventListener('submit', e => { e.preventDefault(); saveEdit(); });
   // 弹窗里的键盘：Esc 关闭，Tab 只在表单内循环（编辑记录、设置两个弹窗共用）
@@ -1625,7 +1794,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
   editForm.addEventListener('click', e => { if (e.target.closest('[data-action="cancel"]')) cancelEdit(); });
-  editForm.addEventListener('keydown', e => modalKeys(e, cancelEdit));
+  editForm.addEventListener('keydown', e => { if (e.key === 'Escape' && !dtPop.hidden) return closePicker(); modalKeys(e, cancelEdit); }); // 时间弹层开着时 Esc 先收它，再按一次才关弹窗
   settingsBtn.onclick = openSettings;
   settingsForm.addEventListener('submit', e => { e.preventDefault(); saveSettings(); });
   settingsForm.addEventListener('click', e => { if (e.target.closest('[data-action="cancel"]')) closeSettings(); });
@@ -1641,8 +1810,38 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   $('#calNext').onclick = () => { cal.m++; if (cal.m > 11) { cal.m = 0; cal.y++; } renderCal(); };
   document.addEventListener('pointerdown', e => { if (!calPop.hidden && !calWrap.contains(e.target)) closeCal(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !calPop.hidden) closeCal(); });
+  // 编辑记录的时间块和它的弹层：点块开合；弹层里换月、点某天、点小时 / 分钟（点外部、Esc 收起，同上面的日历弹层）
+  dtBtn.onclick = () => dtPop.hidden ? openPicker() : closePicker();
+  dtPop.addEventListener('click', e => {
+    const col = e.target.closest('.dt-col');
+    if (!col) return;
+    const i = +col.dataset.side, nav = e.target.closest('[data-nav]');
+    if (nav) {
+      pkCols[i].mo += +nav.dataset.nav;
+      if (pkCols[i].mo < 0) { pkCols[i].mo = 11; pkCols[i].y--; } else if (pkCols[i].mo > 11) { pkCols[i].mo = 0; pkCols[i].y++; }
+      return renderPkCol(i);
+    }
+    const day = e.target.closest('[data-date]');
+    if (day) return pickDay(i, day.dataset.date);
+    const cell = e.target.closest('.tp-cell');
+    if (cell) pickTime(i, cell.closest('.tp-hours') ? 'h' : 'm', +cell.dataset.v);
+  });
+  // 键盘：方向键在同一个网格里移动焦点（左右一格、上下移一行），到网格边缘就停住；回车 / 空格选中焦点所在的格子
+  dtPop.addEventListener('keydown', e => {
+    const cell = e.target.closest('[data-i]');
+    if (!cell || !e.key.startsWith('Arrow')) return;
+    const grid = cell.parentElement, cells = grid.querySelectorAll('[data-i]'), cols = +grid.dataset.cols;
+    e.preventDefault(); // 方向键不滚动弹层和页面
+    const step = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' ? -cols : cols, j = +cell.dataset.i + step;
+    if (j < 0 || j >= cells.length) return;
+    cell.tabIndex = -1; cells[j].tabIndex = 0; cells[j].focus();
+  });
+  document.addEventListener('pointerdown', e => { if (!dtPop.hidden && !dtWrap.contains(e.target)) closePicker(); });
+  // 焦点不在表单里时（点过弹层里的文字、弹窗的标题或遮罩，焦点会掉到 body）表单上的 Esc 处理收不到按键，这里兜底：先收弹层，弹层已经收着就关弹窗。
+  // 焦点在表单里时那边先处理了（收了弹层 / 关了弹窗），这里因为下面的判断不会再动
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape' || editForm.contains(e.target)) return; if (!dtPop.hidden) closePicker(); else if (!editModal.hidden) cancelEdit(); });
   window.addEventListener('hashchange', route);
-  window.addEventListener('resize', layoutItems); // 左栏一屏的高度、上面一排的高度、事项列表的列数都可能变了
+  window.addEventListener('resize', () => { layoutItems(); placePicker(); }); // 左栏一屏的高度、上面一排的高度、事项列表的列数都可能变了；时间弹层可能要换一边弹
 
   function syncRangeControls() {
     quickSel.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.preset === ui.preset));
