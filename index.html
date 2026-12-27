@@ -724,7 +724,18 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     return PALETTE.find(c => !used.has(c)) || PALETTE[state.items.length % PALETTE.length];
   }
 
+  // 示例数据（事项 id 固定以 demo- 开头，名字带 -test）：预览期间禁止改动事项和记录，清空后才能正常使用；
+  // 例外是计时——可以用示例事项计时，计出的记录挂在示例事项下，清空示例数据时一起删掉
+  const isDemoId = id => /^demo-/.test(id);
+  const demoLoaded = () => state.items.some(i => isDemoId(i.id));
+  function guardDemo() {
+    if (!demoLoaded()) return false;
+    toast('示例数据仅供预览，请先清空示例数据');
+    return true;
+  }
+
   function addItem(name) {
+    if (guardDemo()) return;
     name = name.trim();
     if (!name) return toast('请输入事项名称');
     if (state.items.some(i => i.name === name)) return toast('该事项已存在');
@@ -735,6 +746,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
 
   function startItem(id) {
     if (!itemById(id)) return;
+    if (demoLoaded() && !isDemoId(id)) return guardDemo(); // 预览期只许给 -test 示例事项计时
     if (state.running) {
       if (state.running.itemId === id) return toast('该事项正在计时中');
       finishRunning(); // 切换事项：先结束当前事项
@@ -769,6 +781,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   let editing = null;        // 正在编辑的 { it, input }
   let suppressClick = false; // 结束编辑后的那次点击不再当作“开始计时”
   function beginRename(row) {
+    if (guardDemo()) return;
     const it = itemById(row.dataset.id);
     const input = document.createElement('input');
     input.className = 'item-name'; input.maxLength = 30; input.value = it.name;
@@ -809,6 +822,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   }
 
   function deleteItem(id) {
+    if (guardDemo()) return;
     const it = itemById(id);
     const n = state.sessions.filter(s => s.itemId === id).length;
     let msg = `删除事项「${it.name}」？`;
@@ -823,6 +837,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   }
 
   function deleteSession(id) {
+    if (guardDemo()) return;
     const s = state.sessions.find(x => x.id === id);
     if (!s || !ask(`删除这条记录？\n${fmtDay(s.start)} ${fmtClock(s.start)} ${itemById(s.itemId).name} ${fmtDur(s.end - s.start)}`)) return;
     state.sessions = state.sessions.filter(x => x.id !== id);
@@ -831,6 +846,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
 
   // 打开编辑 / 新建记录的弹窗：id 为已有记录的 id，'new' 表示新建
   function openEdit(id) {
+    if (guardDemo()) return;
     if (!state.items.length) return toast('请先添加事项');
     let s;
     if (id === 'new') {
@@ -1062,7 +1078,14 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   // ---------- 渲染 ----------
   function renderAll() {
     renderItems(); renderTimer(); renderTimeline(); renderStats(); renderHomePie();
-    $('#demoBtn').hidden = state.items.length > 0 || state.sessions.length > 0;
+    syncDemoBtn();
+  }
+
+  // 示例按钮：没有数据时是「载入示例数据」，示例数据在时变成「清空示例数据」，其余（只有真实数据）时隐藏
+  function syncDemoBtn() {
+    const demo = demoLoaded(), has = state.items.length > 0 || state.sessions.length > 0;
+    $('#demoBtn').hidden = has && !demo;
+    $('#demoBtn').textContent = demo ? '清空示例数据' : '载入示例数据';
   }
 
   function renderItems() {
@@ -1721,7 +1744,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     if ((state.items.length || state.sessions.length) && !ask('当前已有数据，示例数据将追加进去，是否继续？')) return;
     let seed = 7;
     const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-    const items = ['英语', '算法练习', '读书', '《算法导论》精读'].map((name, i) => ({ id: 'demo-' + i, name, color: PALETTE[i] }));
+    const items = ['英语-test', '算法练习-test', '读书-test', '《算法导论》精读-test'].map((name, i) => ({ id: 'demo-' + i, name, color: PALETTE[i] })); // 名字带 -test 标识，一眼认出示例事项
     const sessions = [], now = Date.now();
     for (let d = 30; d >= 0; d--) { // 最近 30 天，部分日子休息
       if (d !== 0 && rnd() < 0.2) continue;
@@ -1739,6 +1762,19 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     mergeData({ items, sessions });
     save(); renderAll();
     toast('已载入示例数据');
+  }
+
+  // 清空示例数据：删掉所有 id 以 demo- 开头的事项及其记录（预览期间改动被禁止，删的就是载入进来的那些）
+  function clearDemo() {
+    const ids = new Set(state.items.filter(i => isDemoId(i.id)).map(i => i.id));
+    const n = state.sessions.filter(s => ids.has(s.itemId)).length;
+    if (!ask(`清空示例数据？将删除 ${ids.size} 个示例事项和 ${n} 条示例记录。`)) return;
+    state.items = state.items.filter(i => !ids.has(i.id));
+    state.sessions = state.sessions.filter(s => !ids.has(s.itemId));
+    if (state.running && ids.has(state.running.itemId)) state.running = null;
+    if (ids.has(state.lastItem)) state.lastItem = null;
+    save(); renderAll();
+    toast('已清空示例数据');
   }
 
   // ---------- 提示 ----------
@@ -1887,7 +1923,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   previewChk.onchange = () => setPreview(previewChk.checked);
   tableWrap.addEventListener('click', e => { if (e.target.closest('[data-action="preview"]')) setPreview(true); }); // 表格空状态里的「切到预览模式」
 
-  $('#demoBtn').onclick = loadDemo;
+  $('#demoBtn').onclick = () => demoLoaded() ? clearDemo() : loadDemo();
   $('#exportBtn').onclick = exportJson;
   $('#csvBtn').onclick = exportCsv;
   $('#importBtn').onclick = () => importFile.click();
@@ -1895,6 +1931,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     const f = importFile.files[0];
     importFile.value = '';
     if (!f) return;
+    if (guardDemo()) return;
     f.text().then(text => {
       try {
         const { ni, ns } = mergeData(JSON.parse(text));
