@@ -1,6 +1,6 @@
 {
-  "name": "学习时长记录",
-  "short_name": "学习时长记录",
+  "name": "time-tracker",
+  "short_name": "time-tracker",
   "description": "记录每个事项的学习时长，按天 / 周 / 月 / 年统计",
   "lang": "zh-CN",
   "start_url": "./",
