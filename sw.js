@@ -1,7 +1,7 @@
 'use strict';
 // Service Worker（PWA）：把页面和它要用的几个文件缓存下来，装成应用后断网也能打开。
 // 改了 index.html、manifest.json 或 icons/ 里的文件后，把 VERSION 加一：新版本安装时重新预缓存，激活时删掉旧版本的缓存。
-const VERSION = 'v5';
+const VERSION = 'v6';
 // 缓存存储按域名共享：GitHub Pages 上 <用户名>.github.io 下的所有项目是同一个域名，所以缓存名带应用前缀，清理时也只认带这个前缀的，别的应用的缓存不动
 const PREFIX = 'time-tracker-';
 const CACHE = PREFIX + VERSION;
