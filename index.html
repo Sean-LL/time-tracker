@@ -30,86 +30,92 @@
   --heat-2: #40c463;
   --heat-3: #30a14e;
   --heat-4: #216e39;
-  --radius: 14px;
+  --radius: 0.875rem;
   /* 正文用系统界面字体；数字（计时、时长、日期）用 Bahnschrift —— Windows 自带的 DIN 体，时刻表 / 仪表的味道，没有时退回界面字体 */
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", Roboto, sans-serif;
   --font-num: Bahnschrift, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", Roboto, sans-serif;
 }
+html { font-size: clamp(16px, min(0.83333vw, 1.68421vh), 32px); } /* 界面尺度：样式里的长度都写成 rem（1rem = 16 设计像素），根字号跟着视口走——视口不超过 1920×950 时是 16px，和写死像素时一模一样；更大的屏幕（2K、4K）上按宽、高中较紧的那个等比放大，最多 32px（2 倍，正好是 4K 不开系统缩放时的视口） */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; font: 14px/1.5 var(--font); background: var(--bg); color: var(--text); }
-h2 { font-size: 16px; line-height: 1.4; margin: 0 0 12px; font-weight: 700; }
-button { font: inherit; font-size: 13px; cursor: pointer; border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 8px; padding: 6px 12px; transition: background .15s, border-color .15s, color .15s; }
+body { margin: 0; font: 0.875rem/1.5 var(--font); background: var(--bg); color: var(--text); }
+h2 { font-size: 1rem; line-height: 1.4; margin: 0 0 0.75rem; font-weight: 700; }
+button { font: inherit; font-size: 0.8125rem; cursor: pointer; border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 0.5rem; padding: 0.375rem 0.75rem; transition: background .15s, border-color .15s, color .15s; }
 button:hover { background: var(--soft); border-color: #cdd1d8; }
 button:disabled { opacity: .45; cursor: not-allowed; }
 button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
 button.primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
-button.small { padding: 4px 10px; font-size: 12px; }
+button.small { padding: 0.25rem 0.625rem; font-size: 0.75rem; }
 button svg { flex: none; }
-input, select { font: inherit; color: inherit; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; background: var(--card); }
+/* 行内图标的宽高写在 HTML 属性里，是固定像素、不跟着放大：这里按所在位置用 rem 重设一遍。14 最常见（按钮里的加号和箭头、提示和行内操作图标），16 是导航、翻页的箭头，20 是左上角的标志，12 是备注前的小图标 */
+svg { width: .875rem; height: .875rem; }
+.brand svg { width: 1.25rem; height: 1.25rem; }
+.nav-item svg, .tl-nav > button svg, .cal-head button svg, .dt-nav button svg { width: 1rem; height: 1rem; }
+.entry .note svg { width: .75rem; height: .75rem; }
+input, select { font: inherit; color: inherit; border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.375rem 0.625rem; background: var(--card); }
 input::placeholder { color: var(--faint); }
-input[type=checkbox] { width: 15px; height: 15px; padding: 0; margin: 0; accent-color: var(--primary); } /* 复选框不要输入框的边框和内边距 */
-input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
-button:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+input[type=checkbox] { width: 0.9375rem; height: 0.9375rem; padding: 0; margin: 0; accent-color: var(--primary); } /* 复选框不要输入框的边框和内边距 */
+input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 0.1875rem var(--primary-soft); }
+button:focus-visible, a:focus-visible { outline: 0.125rem solid var(--primary); outline-offset: 0.125rem; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; }
 .muted { color: var(--muted); }
-.empty { color: var(--muted); text-align: center; padding: 28px 0; font-size: 13px; line-height: 1.7; }
-.empty .hint { font-size: 12px; }
-.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.empty { color: var(--muted); text-align: center; padding: 1.75rem 0; font-size: 0.8125rem; line-height: 1.7; }
+.empty .hint { font-size: 0.75rem; }
+.dot { width: 0.625rem; height: 0.625rem; border-radius: 50%; display: inline-block; flex: none; }
 
 /* 整体布局：左侧栏 + 内容区（侧边栏和页面同色，靠留白分隔） */
 .app { display: flex; min-height: 100vh; }
-.sidebar { position: sticky; top: 0; align-self: flex-start; flex: none; width: 208px; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 20px 12px; }
-.brand { display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 15px; font-weight: 700; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; flex: none; width: 13rem; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 1.125rem; padding: 1.25rem 0.75rem; }
+.brand { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.625rem; font-size: 0.9375rem; font-weight: 700; }
 .brand svg { flex: none; color: var(--text); }
-.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav { display: flex; flex-direction: column; gap: 0.125rem; }
 /* 当前页是浮起来的一块白底，和页面上的卡片呼应 */
-.nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--muted); text-decoration: none; transition: background .15s, color .15s; }
+.nav-item { display: flex; align-items: center; gap: 0.625rem; padding: 0.5rem 0.625rem; border-radius: 0.5rem; color: var(--muted); text-decoration: none; transition: background .15s, color .15s; }
 .nav-item svg { flex: none; }
 .nav-item:hover { background: var(--primary-soft); color: var(--text); }
-.nav-item.on { background: var(--card); color: var(--text); font-weight: 700; box-shadow: 0 1px 2px rgba(20, 30, 50, .08), 0 0 0 1px rgba(20, 30, 50, .04); }
-.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
-.side-foot button { text-align: left; border-color: transparent; background: transparent; color: var(--muted); padding: 6px 10px; }
+.nav-item.on { background: var(--card); color: var(--text); font-weight: 700; box-shadow: 0 0.0625rem 0.125rem rgba(20, 30, 50, .08), 0 0 0 1px rgba(20, 30, 50, .04); }
+.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 0.125rem; }
+.side-foot button { text-align: left; border-color: transparent; background: transparent; color: var(--muted); padding: 0.375rem 0.625rem; }
 .side-foot button:hover { color: var(--text); background: var(--primary-soft); border-color: transparent; }
-main { flex: 1; min-width: 0; padding: 24px 28px 48px; }
-.view { max-width: 1160px; margin: 0 auto; }
-#view-home { max-width: 1280px; }
+main { flex: 1; min-width: 0; padding: 1.5rem 1.75rem 3rem; }
+.view { max-width: 72.5rem; margin: 0 auto; }
+#view-home { max-width: 80rem; }
 /* 主页：左侧 2/3（上面一排：计时器正方形 + 当日占比；下面是事项）+ 右侧 1/3 时间线；时间线卡片拉伸到和左侧等高 */
-.home { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.home { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.25rem; align-items: stretch; }
 /* 左栏至少撑满一屏（视口高度减去 main 的上下内边距 24 + 48）。--t 是计时器正方形的边长，也是上面一排的高度：取左栏高度的 1/3（先扣掉上下两块之间的间距）；
    窗口太矮时保底 270px（放得下 64px 的时钟、备注输入框和结束按钮），太高时封顶 380px（给右边的饼图卡留位置） */
-.home-main { --t: clamp(270px, calc((100vh - 92px) / 3), 380px); display: flex; flex-direction: column; gap: 20px; min-height: calc(100vh - 72px); }
-.home-top { flex: none; display: flex; gap: 20px; height: var(--t); }
+.home-main { --t: clamp(16.875rem, calc((100vh - 5.75rem) / 3), 23.75rem); display: flex; flex-direction: column; gap: 1.25rem; min-height: calc(100vh - 4.5rem); }
+.home-top { flex: none; display: flex; gap: 1.25rem; height: var(--t); }
 .home-top > .timer { flex: none; width: var(--t); height: var(--t); }
 .home-pie { flex: 1 1 0; min-width: 0; height: var(--t); } /* 饼图卡撑满计时器和时间线之间的空间 */
 .home-items { flex: 1 0 auto; min-width: 0; } /* 事项卡撑满左栏剩下的高度；事项多到放不下时按内容变高，页面滚动 */
 
 /* 计时器：正方形的浅色面板（事项名 / 备注 → 大号计时 → 结束按钮上下排列，整体垂直居中）。没在计时是一张普通的白卡片，数字是浅灰的；开始计时才“点亮”：顶边出现事项色条，整张卡染一层很淡的事项色，数字变成墨色。
    顶边色条画在卡片自己的背景上才会严格贴合圆角：--c 是正在计时的事项颜色（由脚本设在面板上），没在计时时是透明的 */
-.timer { display: flex; flex-direction: column; justify-content: center; gap: 12px; background-image: linear-gradient(var(--c, transparent), var(--c, transparent)); background-size: 100% 6px; background-position: top; background-repeat: no-repeat; background-origin: border-box; transition: background-color .2s, border-color .2s; }
+.timer { display: flex; flex-direction: column; justify-content: center; gap: 0.75rem; background-image: linear-gradient(var(--c, transparent), var(--c, transparent)); background-size: 100% 0.375rem; background-position: top; background-repeat: no-repeat; background-origin: border-box; transition: background-color .2s, border-color .2s; }
 .timer.running { border-top-color: var(--c); background-color: color-mix(in srgb, var(--c) 7%, var(--card)); }
 .timer-info { min-width: 0; }
-.timer-label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.timer-label { display: flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; color: var(--muted); }
 /* 事项名最多两行：卡片是正方形、放不下更长的，完整名称在 title 里（脚本设的） */
-.timer-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 2px; font-size: 17px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.timer-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 0.125rem; font-size: 1.0625rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .timer.idle .timer-name { font-weight: 400; color: var(--muted); }
-.timer-clock { font-family: var(--font-num); font-size: 64px; font-weight: 600; font-stretch: semi-condensed; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+.timer-clock { font-family: var(--font-num); font-size: 4rem; font-weight: 600; font-stretch: semi-condensed; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
 .timer-clock.idle { color: var(--faint); }
-#runningNote { display: block; width: 100%; margin-top: 8px; }
+#runningNote { display: block; width: 100%; margin-top: 0.5rem; }
 /* 结束按钮：墨色描边；没在计时时是禁用的，和浅灰的数字一样退到背景里 */
-#stopBtn { font-size: 15px; font-weight: 700; padding: 10px 22px; border-color: var(--text); background: var(--card); color: var(--text); }
+#stopBtn { font-size: 0.9375rem; font-weight: 700; padding: 0.625rem 1.375rem; border-color: var(--text); background: var(--card); color: var(--text); }
 #stopBtn:hover:not(:disabled) { background: var(--soft); border-color: var(--text); }
 #stopBtn:disabled { opacity: 1; background: transparent; border-color: var(--border); color: var(--faint); }
 /* 计时中的小圆点（面板上、时间线里各一个）：缓慢闪烁表示“正在进行”，颜色是事项色（--c 设在所在的面板 / 条目上） */
-.live-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c, currentColor); animation: blink 1.2s ease-in-out infinite; }
+.live-dot { flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--c, currentColor); animation: blink 1.2s ease-in-out infinite; }
 @keyframes blink { 50% { opacity: .25; } }
 
 /* 事项：多列、先竖排——一列排满再排下一列（每列几行由 layoutItems() 按剩余高度算，写在 grid-template-rows 上）。一行一条（色点｜名称 …… 操作），悬停 / 计时中才有底色；
    当天各事项的时长在饼图卡里有了，这里不再重复 */
-.add-item { display: flex; gap: 8px; margin-bottom: 12px; max-width: 300px; } /* 卡片变宽了，输入框不用跟着拉那么长 */
+.add-item { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; max-width: 18.75rem; } /* 卡片变宽了，输入框不用跟着拉那么长 */
 .add-item input { flex: 1; min-width: 0; }
-.items { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); grid-auto-flow: column; gap: 2px 8px; }
-.item { display: grid; grid-template-columns: 10px minmax(0, 1fr) max-content max-content; column-gap: 10px; align-items: center; padding: 6px 6px 6px 12px; border-radius: 10px; cursor: pointer; transition: background .15s, color .15s; }
+.items { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.75rem, 1fr)); grid-auto-flow: column; gap: 0.125rem 0.5rem; }
+.item { display: grid; grid-template-columns: 0.625rem minmax(0, 1fr) max-content max-content; column-gap: 0.625rem; align-items: center; padding: 0.375rem 0.375rem 0.375rem 0.75rem; border-radius: 0.625rem; cursor: pointer; transition: background .15s, color .15s; }
 .item:hover { background: var(--soft); }
 .item.active { background: var(--primary-soft); background: color-mix(in srgb, var(--c) 14%, var(--card)); } /* 正在计时的事项：事项色的浅底（--c 由脚本内联在行上）；前一条是不支持 color-mix 时的兜底 */
 .item.active:hover { background: var(--primary-soft); background: color-mix(in srgb, var(--c) 20%, var(--card)); }
@@ -120,11 +126,11 @@ main { flex: 1; min-width: 0; padding: 24px 28px 48px; }
 .item button.icon:nth-of-type(1) { grid-column: 3; }
 .item button.icon:nth-of-type(2) { grid-column: 4; }
 .item.editing { cursor: default; }
-.item input.item-name { padding: 2px 6px; } /* 不撑高所在行 */
+.item input.item-name { padding: 0.125rem 0.375rem; } /* 不撑高所在行 */
 .item.editing button.icon { display: none; } /* 列变窄了：重命名时让输入框占满这一行的宽度 */
 
 /* 行内操作按钮：悬停到所在行才出现（触屏常显）；删除悬停变红，其余变墨色 */
-button.icon { visibility: hidden; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 0; background: transparent; color: var(--muted); padding: 0; border-radius: 6px; }
+button.icon { visibility: hidden; display: inline-flex; align-items: center; justify-content: center; width: 1.625rem; height: 1.625rem; border: 0; background: transparent; color: var(--muted); padding: 0; border-radius: 0.375rem; }
 button.icon:hover { background: var(--primary-soft); color: var(--text); }
 button.icon[data-action="del"]:hover { background: var(--danger); color: #fff; }
 .item:hover button.icon, .entry:hover button.icon { visibility: visible; }
@@ -132,224 +138,224 @@ button.icon[data-action="del"]:hover { background: var(--danger); color: #fff; }
 
 /* 时间线 */
 /* 表头分两行（时间线在窄栏里）：第一行标题 + 添加记录，第二行日期导航 */
-.tl-head { display: flex; align-items: center; justify-content: space-between; gap: 10px 12px; flex-wrap: wrap; margin-bottom: 10px; }
-.tl-nav { display: flex; align-items: center; gap: 4px; flex-basis: 100%; }
+.tl-head { display: flex; align-items: center; justify-content: space-between; gap: 0.625rem 0.75rem; flex-wrap: wrap; margin-bottom: 0.625rem; }
+.tl-nav { display: flex; align-items: center; gap: 0.25rem; flex-basis: 100%; }
 .tl-title { margin: 0; }
-.tl-date { font-family: var(--font-num); font-size: 17px; font-weight: 600; line-height: 1.3; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl-date { font-family: var(--font-num); font-size: 1.0625rem; font-weight: 600; line-height: 1.3; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* 日期导航：无边框的小按钮，悬停才有底色。只管前后一天、今天和日期按钮——日历弹层也在 .tl-nav 里面，不限定直接子元素的话月历的按钮会被染成灰色 */
-.tl-nav > button, .tl-nav .tl-date { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 8px; border-color: transparent; background: transparent; color: var(--muted); }
+.tl-nav > button, .tl-nav .tl-date { display: inline-flex; align-items: center; justify-content: center; min-width: 1.875rem; height: 1.875rem; padding: 0 0.5rem; border-color: transparent; background: transparent; color: var(--muted); }
 .tl-nav > button:hover, .tl-nav .tl-date:hover { background: var(--soft); color: var(--text); }
 .tl-nav .tl-date { color: var(--text); } /* 盖过上面的导航按钮规则：日期文字用正文色（字号、数字字体已写在 .tl-date 上） */
 /* 日历弹层：点日期按钮弹出当月月历，点某天直接跳过去 */
 .cal { position: relative; flex: 1; min-width: 0; display: flex; justify-content: center; } /* 日期按钮收窄成文字宽度、在中槽居中（悬停底色只比文字稍宽），弹层仍以整个中槽为中心 */
 /* 弹层（这里的月历、编辑记录的时间选择 .dt-pop、统计的筛选面板 .filter-pop）都是白底描边、带阴影的卡片 */
-.cal-pop, .dt-pop, .filter-pop { background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(20, 24, 30, .16); }
-.cal-pop { position: absolute; z-index: 5; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); width: 264px; padding: 12px 14px; }
-.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-.cal-head button { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0; border: 0; background: transparent; color: var(--muted); }
+.cal-pop, .dt-pop, .filter-pop { background: var(--card); border: 1px solid var(--border); border-radius: 0.75rem; box-shadow: 0 0.75rem 2rem rgba(20, 24, 30, .16); }
+.cal-pop { position: absolute; z-index: 5; top: calc(100% + 0.375rem); left: 50%; transform: translateX(-50%); width: 16.5rem; padding: 0.75rem 0.875rem; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.375rem; }
+.cal-head button { display: inline-flex; align-items: center; justify-content: center; min-width: 1.875rem; height: 1.875rem; padding: 0; border: 0; background: transparent; color: var(--muted); }
 .cal-head button:hover { background: var(--soft); color: var(--text); }
-.cal-month { font-family: var(--font-num); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
-.cal-cap { padding: 4px 0 2px; font-size: 12px; color: var(--muted); text-align: center; }
+.cal-month { font-family: var(--font-num); font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.125rem; }
+.cal-cap { padding: 0.25rem 0 0.125rem; font-size: 0.75rem; color: var(--muted); text-align: center; }
 /* 日子：数字用正文色，下面留出圆点的位置。规则顺序是 悬停 → 相邻月 → 选中 → 今天，后面的盖住前面的 */
-.cal-day { position: relative; height: 32px; padding: 0 0 3px; border: 0; background: transparent; border-radius: 8px; color: var(--text); font-family: var(--font-num); font-size: 14px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.cal-day { position: relative; height: 2rem; padding: 0 0 0.1875rem; border: 0; background: transparent; border-radius: 0.5rem; color: var(--text); font-family: var(--font-num); font-size: 0.875rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .cal-day:hover { background: var(--soft); }
 .cal-day.out { color: var(--muted); } /* 相邻月的日子退成次要色，照常可点（点了直接跳过去） */
 .cal-day.out:hover { color: var(--text); }
 .cal-day.sel { background: var(--primary-soft); color: var(--text); font-weight: 600; } /* 时间线当前看的这天：写在悬停之后，悬停它时浅底不被冲掉 */
 .cal-day.today { box-shadow: inset 0 0 0 1px var(--primary); font-weight: 600; } /* 今天：细描边 */
-.cal-day:focus-visible { outline-offset: -2px; } /* 键盘焦点环收在格子内，不压到相邻格子 */
-.cal-day.has::after { content: ''; position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); width: 5px; height: 5px; border-radius: 50%; background: var(--c, var(--muted)); } /* 这天有记录：数字下的事项色圆点（--c 由脚本内联在格子上，取当天学得最久的事项） */
-#addEntryBtn { display: inline-flex; align-items: center; gap: 4px; }
+.cal-day:focus-visible { outline-offset: -0.125rem; } /* 键盘焦点环收在格子内，不压到相邻格子 */
+.cal-day.has::after { content: ''; position: absolute; bottom: 0.25rem; left: 50%; transform: translateX(-50%); width: 0.3125rem; height: 0.3125rem; border-radius: 50%; background: var(--c, var(--muted)); } /* 这天有记录：数字下的事项色圆点（--c 由脚本内联在格子上，取当天学得最久的事项） */
+#addEntryBtn { display: inline-flex; align-items: center; gap: 0.25rem; }
 /* 贯穿整条时间线的竖线：--tl-x 是连接列的中线（行左内边距 10 + 时间列 44 + 列间距 8 + 连接列的一半 9） */
-.tl-list { --line: #d3d7de; --tl-x: calc(10px + 44px + 8px + 9px); position: relative; display: flex; flex-direction: column; gap: 6px; }
+.tl-list { --line: #d3d7de; --tl-x: calc(0.625rem + 2.75rem + 0.5rem + 0.5625rem); position: relative; display: flex; flex-direction: column; gap: 0.375rem; }
 /* 画在各行之上（而不是列表背景上）：悬停 / 计时中的行底色不透明，画在背景上会被盖住 */
-.tl-list::before { content: ''; position: absolute; left: calc(var(--tl-x) - 1px); top: 0; bottom: 0; width: 2px; background: var(--line); pointer-events: none; }
+.tl-list::before { content: ''; position: absolute; left: calc(var(--tl-x) - 0.0625rem); top: 0; bottom: 0; width: 0.125rem; background: var(--line); pointer-events: none; }
 /* 没有记录的日期：竖线照常显示，提示文字挨着竖线放（和记录的内容列对齐） */
-.tl-list .empty { padding-left: calc(var(--tl-x) + 17px); text-align: left; }
-.entry { display: grid; grid-template-columns: 44px 18px minmax(0, 1fr) auto; column-gap: 8px; align-items: center; padding: 6px 10px; border-radius: 8px; }
+.tl-list .empty { padding-left: calc(var(--tl-x) + 1.0625rem); text-align: left; }
+.entry { display: grid; grid-template-columns: 2.75rem 1.125rem minmax(0, 1fr) auto; column-gap: 0.5rem; align-items: center; padding: 0.375rem 0.625rem; border-radius: 0.5rem; }
 .entry:hover { background: var(--soft); }
 .entry.running { background: var(--primary-soft); }
 /* 开始 / 结束时间：同样的样式，上下各一行 */
-.entry .time { grid-column: 1; line-height: 22px; text-align: right; font-family: var(--font-num); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.entry .time { grid-column: 1; line-height: 1.375rem; text-align: right; font-family: var(--font-num); font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .entry .start { grid-row: 1; }
 .entry .end { grid-row: 2; }
 /* 彩色线段：盖在竖线上、比竖线粗，占满两行文字（开始时间在上端、结束时间在下端）；position 是为了画在竖线之上 */
-.entry .bar { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; justify-self: center; width: 4px; border-radius: 2px; background: var(--c); position: relative; }
+.entry .bar { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; justify-self: center; width: 0.25rem; border-radius: 0.125rem; background: var(--c); position: relative; }
 .entry.running .bar { background: linear-gradient(var(--c), transparent); } /* 计时中：下端渐隐，还没结束 */
 /* 事项名 + 时长挨在一起放在同一格：名称按实际宽度显示（过长才截断），时长紧跟其后 */
-.entry .main { grid-column: 3; grid-row: 1; display: flex; align-items: center; gap: 14px; min-width: 0; line-height: 22px; }
-.entry .name { flex: 0 1 auto; min-width: 0; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.entry .dur { flex: none; font-family: var(--font-num); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.entry .sub { grid-column: 3; grid-row: 2; display: flex; align-items: center; gap: 6px; min-width: 0; line-height: 22px; }
+.entry .main { grid-column: 3; grid-row: 1; display: flex; align-items: center; gap: 0.875rem; min-width: 0; line-height: 1.375rem; }
+.entry .name { flex: 0 1 auto; min-width: 0; max-width: 16.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry .dur { flex: none; font-family: var(--font-num); font-size: 0.9375rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.entry .sub { grid-column: 3; grid-row: 2; display: flex; align-items: center; gap: 0.375rem; min-width: 0; line-height: 1.375rem; }
 .entry .note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
-.entry .note svg { vertical-align: -1px; margin-right: 4px; }
-.tag { flex: none; padding: 0 6px; font-size: 12px; line-height: 18px; border-radius: 5px; background: var(--soft); color: var(--muted); }
-.tag.live { display: inline-flex; align-items: center; gap: 5px; background: var(--primary-soft); background: color-mix(in srgb, var(--c) 18%, var(--card)); color: var(--text); } /* 事项色的浅底，和计时器面板、事项行是同一套 */
+.entry .note svg { vertical-align: -0.0625rem; margin-right: 0.25rem; }
+.tag { flex: none; padding: 0 0.375rem; font-size: 0.75rem; line-height: 1.125rem; border-radius: 0.3125rem; background: var(--soft); color: var(--muted); }
+.tag.live { display: inline-flex; align-items: center; gap: 0.3125rem; background: var(--primary-soft); background: color-mix(in srgb, var(--c) 18%, var(--card)); color: var(--text); } /* 事项色的浅底，和计时器面板、事项行是同一套 */
 .entry .tools { grid-column: 4; grid-row: 1 / span 2; display: flex; white-space: nowrap; }
 /* 编辑 / 新建记录的弹窗：压在页面之上、提示条之下；卡片靠 margin: auto 居中，高度超出时可以滚动 */
-.modal { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9; display: flex; overflow-y: auto; padding: 16px; background: rgba(20, 24, 30, .5); }
-.modal-card { margin: auto; width: min(600px, 100%); border: 0; border-radius: 16px; box-shadow: 0 24px 60px rgba(20, 24, 30, .3); }
+.modal { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9; display: flex; overflow-y: auto; padding: 1rem; background: rgba(20, 24, 30, .5); }
+.modal-card { margin: auto; width: min(37.5rem, 100%); border: 0; border-radius: 1rem; box-shadow: 0 1.5rem 3.75rem rgba(20, 24, 30, .3); }
 /* 表单：标签在左、字段在右；设置弹窗里两个字段并排成两列，操作按钮独占一行靠右；窄屏排成一列。编辑记录的表单是一行一个字段的单列（#editForm） */
-.edit-form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 16px; align-items: center; }
-.edit-form label, .edit-form .dt-field { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.edit-form label > span, .edit-form .dt-field > span { flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
-.edit-form input, .edit-form select { padding: 4px 8px; font-size: 13px; }
-.edit-form input[type=time] { width: 96px; }
-.edit-form input[type=number] { width: 96px; }
+.edit-form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.625rem 1rem; align-items: center; }
+.edit-form label, .edit-form .dt-field { display: flex; align-items: center; gap: 0.375rem; min-width: 0; }
+.edit-form label > span, .edit-form .dt-field > span { flex: none; font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+.edit-form input, .edit-form select { padding: 0.25rem 0.5rem; font-size: 0.8125rem; }
+.edit-form input[type=time] { width: 6rem; }
+.edit-form input[type=number] { width: 6rem; }
 .edit-form .note-field input { flex: 1; min-width: 0; }
 #editForm { grid-template-columns: minmax(0, 1fr); }
 #editForm select { flex: 1; min-width: 0; } /* 事项和上面的时间块、下面的备注一样撑满一行 */
 /* 编辑记录的「时间」块：起止日期和时间写成一段（同一天只写一次日期，后面是时长），做成一个和输入框等高、撑满一行的按钮；点开是下面的弹层 */
 .dt { position: relative; flex: 1; min-width: 0; }
-.dt-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 4px 8px; font-family: var(--font-num); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dt-btn { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-width: 0; padding: 0.25rem 0.5rem; font-family: var(--font-num); font-weight: 600; font-variant-numeric: tabular-nums; }
 .dt-btn svg { color: var(--muted); }
 .dt-btn .chev { margin-left: auto; } /* 下拉箭头靠右端 */
 #dtLabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#dtLabel .dur { margin-left: 8px; font-weight: 400; color: var(--muted); }
-.dt-btn[aria-expanded="true"] { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); } /* 弹层开着时像聚焦的输入框 */
+#dtLabel .dur { margin-left: 0.5rem; font-weight: 400; color: var(--muted); }
+.dt-btn[aria-expanded="true"] { border-color: var(--primary); box-shadow: 0 0 0 0.1875rem var(--primary-soft); } /* 弹层开着时像聚焦的输入框 */
 /* 弹层：两栏（开始｜结束），每栏一张月历 + 一个时间选择器。宽度跟着内容走（约 790px），比弹窗的卡片宽，所以位置由脚本定（placePicker）：
    以块为中心、不出视口，下面放不下就往上弹，再放不下（矮窗口）就限高、内部滚动。限高出了滚动条时两栏按比例收一点（max-width），不出横向滚动条 */
-.dt-pop { position: absolute; z-index: 5; display: flex; gap: 16px; padding: 10px; width: max-content; max-width: calc(100vw - 32px); overflow: auto; }
-.dt-col { flex: none; width: 374px; max-width: calc(50% - 8px); }
-.dt-col .cal-head { margin-bottom: 4px; }
-.dt-col .cal-cap { padding-top: 2px; }
-.dt-col .cal-day { height: 30px; }
-.dt-role { font-size: 12px; color: var(--muted); }
+.dt-pop { position: absolute; z-index: 5; display: flex; gap: 1rem; padding: 0.625rem; width: max-content; max-width: calc(100vw - 2rem); overflow: auto; }
+.dt-col { flex: none; width: 23.375rem; max-width: calc(50% - 0.5rem); }
+.dt-col .cal-head { margin-bottom: 0.25rem; }
+.dt-col .cal-cap { padding-top: 0.125rem; }
+.dt-col .cal-day { height: 1.875rem; }
+.dt-role { font-size: 0.75rem; color: var(--muted); }
 .dt-nav { display: flex; align-items: center; } /* ‹ 月份 › 挨在一起靠右，左边是「开始」「结束」 */
 /* 时间选择器：小时在左（每行 4 个）、分钟在右（每行 10 个），都是 6 行、全部平铺，点一下就选；选中同月历的日子（浅底加粗）。栏不够宽时分钟换到小时下面 */
-.tp { display: flex; flex-wrap: wrap; gap: 8px 10px; margin-top: 8px; }
-.tp-hours { flex: none; width: 126px; } /* 4 × 30 + 3 × 2 */
-.tp-mins { flex: 1 1 230px; min-width: 0; } /* 放不下 230px（格子会窄于 21px）就换到小时下面 */
-.tp-cap { margin-bottom: 4px; font-size: 12px; color: var(--muted); }
-.tp-grid { display: grid; gap: 2px; }
+.tp { display: flex; flex-wrap: wrap; gap: 0.5rem 0.625rem; margin-top: 0.5rem; }
+.tp-hours { flex: none; width: 7.875rem; } /* 4 × 30 + 3 × 2 */
+.tp-mins { flex: 1 1 14.375rem; min-width: 0; } /* 放不下 230px（格子会窄于 21px）就换到小时下面 */
+.tp-cap { margin-bottom: 0.25rem; font-size: 0.75rem; color: var(--muted); }
+.tp-grid { display: grid; gap: 0.125rem; }
 .tp-hours .tp-grid { grid-template-columns: repeat(4, 1fr); }
 .tp-mins .tp-grid { grid-template-columns: repeat(10, 1fr); }
-.tp-cell { height: 26px; padding: 0; border: 0; background: transparent; border-radius: 6px; font-family: var(--font-num); font-size: 13px; font-variant-numeric: tabular-nums; }
+.tp-cell { height: 1.625rem; padding: 0; border: 0; background: transparent; border-radius: 0.375rem; font-family: var(--font-num); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 .tp-cell:hover { background: var(--soft); }
 .tp-cell.on { background: var(--primary-soft); font-weight: 700; }
-.tp-cell:focus-visible { outline-offset: -2px; } /* 焦点环收在格子内，不压到相邻格子 */
+.tp-cell:focus-visible { outline-offset: -0.125rem; } /* 焦点环收在格子内，不压到相邻格子 */
 @media (max-width: 819px) { .dt-pop { flex-direction: column; } .dt-col { max-width: 100%; } } /* 窄屏放不下两栏：上下排 */
 /* 不高的窗口（940px 以下）：弹窗靠顶放，不垂直居中——时间弹层有 460 多px 高，弹窗居中时块下面只剩半个屏幕多一点，放不下 */
 @media (max-height: 940px) { #editModal { align-items: flex-start; } #editModal .modal-card { margin-top: 0; } }
 /* 设置弹窗在同一张表单里分组：组标题独占一行（跨两列），上面的细线把组和组隔开，字段接着按两列排；数据组是一排点了立即生效的按钮 */
-.edit-form .set-head { grid-column: 1 / -1; margin: 6px 0 0; padding-top: 14px; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.4; font-weight: 700; }
+.edit-form .set-head { grid-column: 1 / -1; margin: 0.375rem 0 0; padding-top: 0.875rem; border-top: 1px solid var(--border); font-size: 0.8125rem; line-height: 1.4; font-weight: 700; }
 .edit-form .set-head:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
-.edit-form .set-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
-.edit-form .set-note { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+.edit-form .set-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.edit-form .set-note { grid-column: 1 / -1; font-size: 0.75rem; color: var(--muted); }
 /* 提示图标（ⓘ）：规则说明收在图标里，鼠标悬停时由浏览器弹出 title 里的文字。用在设置弹窗的字段旁和统计看板「日均时长」的名字旁 */
 .set-hint { display: inline-flex; cursor: help; }
 .set-hint:hover { color: var(--text); }
-.edit-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
-@media (max-width: 640px) { .modal { padding: 10px; } .edit-form { grid-template-columns: minmax(0, 1fr); } .dt-pop { max-width: calc(100vw - 20px); } }
+.edit-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.25rem; }
+@media (max-width: 640px) { .modal { padding: 0.625rem; } .edit-form { grid-template-columns: minmax(0, 1fr); } .dt-pop { max-width: calc(100vw - 1.25rem); } }
 
 /* 统计 */
 /* 页头：标题在左，筛选 / 粒度在右 */
-.page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 20px; }
-.page-head h1 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 700; }
-.stats-controls { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
-.stats-controls label { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.page-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1.25rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.page-head h1 { margin: 0; font-size: 1.375rem; line-height: 1.3; font-weight: 700; }
+.stats-controls { display: flex; flex-wrap: wrap; gap: 0.625rem 0.875rem; align-items: center; }
+.stats-controls label { display: inline-flex; align-items: center; gap: 0.375rem; flex-wrap: wrap; }
 .stats-controls label > span { white-space: nowrap; }
 /* 筛选器：一个按钮 + 下拉面板，面板分左右两栏（左：起止日期，右：快速选择），两边同步 */
 .filter { position: relative; }
-.filter-btn { display: inline-flex; align-items: center; gap: 8px; }
+.filter-btn { display: inline-flex; align-items: center; gap: 0.5rem; }
 .filter-btn b { font-weight: 700; color: var(--text); }
-.filter-btn #filterLabel > span { margin-left: 6px; }
+.filter-btn #filterLabel > span { margin-left: 0.375rem; }
 .filter-btn span, .filter-btn svg { color: var(--muted); font-variant-numeric: tabular-nums; }
-.filter-pop { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; display: flex; gap: 18px; padding: 14px 16px; }
-.filter-cap { margin-bottom: 6px; font-size: 12px; color: var(--muted); }
-.filter-dates { display: flex; flex-direction: column; gap: 10px; padding-right: 18px; border-right: 1px solid var(--border); }
-.filter-dates input { display: block; width: 150px; }
-.quick { display: flex; flex-direction: column; gap: 2px; min-width: 96px; }
-.quick button { border: 0; background: transparent; text-align: left; padding: 6px 12px; }
+.filter-pop { position: absolute; z-index: 5; top: calc(100% + 0.375rem); left: 0; display: flex; gap: 1.125rem; padding: 0.875rem 1rem; }
+.filter-cap { margin-bottom: 0.375rem; font-size: 0.75rem; color: var(--muted); }
+.filter-dates { display: flex; flex-direction: column; gap: 0.625rem; padding-right: 1.125rem; border-right: 1px solid var(--border); }
+.filter-dates input { display: block; width: 9.375rem; }
+.quick { display: flex; flex-direction: column; gap: 0.125rem; min-width: 6rem; }
+.quick button { border: 0; background: transparent; text-align: left; padding: 0.375rem 0.75rem; }
 .quick button.on { background: var(--primary-soft); color: var(--text); font-weight: 700; }
 /* 概览数字：不做卡片，四个数并排、细竖线分隔 */
-.kpis { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 20px; }
-.kpi { padding: 2px 20px; border-left: 1px solid var(--border); }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 1.25rem; }
+.kpi { padding: 0.125rem 1.25rem; border-left: 1px solid var(--border); }
 .kpi:first-child { padding-left: 0; border-left: 0; }
-.kpi .v { font-family: var(--font-num); font-size: 30px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.kpi .l { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.kpi .v { font-family: var(--font-num); font-size: 1.875rem; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.kpi .l { font-size: 0.75rem; color: var(--muted); margin-top: 0.125rem; }
 /* 统计看板的四张卡片：折线图、饼图、热力图、表格，卡片之间留空隙；很宽的屏幕上两张图左右并排、等高，热力图和表格通栏（见下方 1500px 的媒体查询） */
-.stats-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.stats-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .chart-card { display: flex; flex-direction: column; }
 .chart-card > .chart-box { flex: 1 1 auto; } /* 两张图卡等高时，矮的那张里的图块跟着撑满卡片 */
 .chart-box { min-width: 0; }
-.chart-box h3 { margin: 0 0 8px; font-size: 15px; line-height: 1.4; font-weight: 700; }
-canvas { display: block; width: 100%; height: 280px; }
+.chart-box h3 { margin: 0 0 0.5rem; font-size: 0.9375rem; line-height: 1.4; font-weight: 700; }
+canvas { display: block; width: 100%; height: 17.5rem; }
 /* 折线图块：画布撑满标题以下（并排时卡片被拉到和饼图卡等高，画布跟着变高，最低 280px） */
 .line-box { display: flex; flex-direction: column; }
-#lineChart { flex: 1 1 0; min-height: 280px; height: auto; }
+#lineChart { flex: 1 1 0; min-height: 17.5rem; height: auto; }
 /* 统计看板的饼图块，结构同主页的饼图卡（.home-pie）：第一行标题 + 总计，下面左边饼图、右边图例（固定一列宽 230px，事项多时内部滚动）。
    画布那一行的高度是定值，卡片的高度不随图例条数变，折线图卡才好和它等高；饼图卡不够宽（内容宽不足 480px）时图例回到饼图下方 */
 .pie-card { container-type: inline-size; } /* 容器查询选不中容器自己，所以设在饼图块的上一级（卡片）上 */
-.pie-box { display: grid; grid-template-columns: minmax(0, 1fr) max-content; grid-template-rows: auto 320px; gap: 8px 12px; }
+.pie-box { display: grid; grid-template-columns: minmax(0, 1fr) max-content; grid-template-rows: auto 20rem; gap: 0.5rem 0.75rem; }
 .pie-box h3 { grid-column: 1; grid-row: 1; min-width: 0; margin: 0; align-self: baseline; }
 .pie-box .pie-total { grid-column: 2; grid-row: 1; align-self: baseline; }
 #pieChart { grid-column: 1; grid-row: 2; height: 100%; cursor: default; }
-.pie-box .legend { grid-column: 2; grid-row: 2; width: 230px; grid-template-columns: minmax(0, 1fr); min-height: 0; overflow-y: auto; margin-top: 0; align-content: start; } /* 固定一列：列宽跟着可用宽度走，出了竖向滚动条也不会横向溢出 */
+.pie-box .legend { grid-column: 2; grid-row: 2; width: 14.375rem; grid-template-columns: minmax(0, 1fr); min-height: 0; overflow-y: auto; margin-top: 0; align-content: start; } /* 固定一列：列宽跟着可用宽度走，出了竖向滚动条也不会横向溢出 */
 @container (max-width: 479px) {
-  .pie-box { grid-template-rows: auto 280px auto; }
+  .pie-box { grid-template-rows: auto 17.5rem auto; }
   #pieChart, .pie-box .legend { grid-column: 1 / -1; }
-  .pie-box .legend { grid-row: 3; width: auto; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); overflow: visible; } /* 回到饼图下方：通栏、多列、不滚动 */
+  .pie-box .legend { grid-row: 3; width: auto; grid-template-columns: repeat(auto-fill, minmax(14.375rem, 1fr)); overflow: visible; } /* 回到饼图下方：通栏、多列、不滚动 */
 }
 /* 图表标题旁的范围说明（主页饼图的日期、统计饼图当前统计的范围、折线图的粒度） */
-h2 .scope, h3 .scope { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
-h3 button.back { margin-left: 8px; vertical-align: middle; }
+h2 .scope, h3 .scope { margin-left: 0.5rem; font-size: 0.75rem; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+h3 button.back { margin-left: 0.5rem; vertical-align: middle; }
 /* 总计放在饼图卡标题行的右侧（主页、统计看板同一套） */
-.pie-total { text-align: right; white-space: nowrap; font-size: 13px; color: var(--muted); }
-.pie-total b { margin-left: 6px; font-family: var(--font-num); font-size: 16px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.pie-total { text-align: right; white-space: nowrap; font-size: 0.8125rem; color: var(--muted); }
+.pie-total b { margin-left: 0.375rem; font-family: var(--font-num); font-size: 1rem; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 /* 图例像一张小表：色点｜名称｜时长｜占比，后两列右对齐 */
-.legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 12px; margin-top: 8px; font-size: 12px; }
-.legend .row { display: grid; grid-template-columns: 10px minmax(0, 1fr) max-content 3.2em; align-items: center; gap: 8px; min-width: 0; padding: 4px 8px; border-radius: 6px; }
+.legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(14.375rem, 1fr)); gap: 0.125rem 0.75rem; margin-top: 0.5rem; font-size: 0.75rem; }
+.legend .row { display: grid; grid-template-columns: 0.625rem minmax(0, 1fr) max-content 3.2em; align-items: center; gap: 0.5rem; min-width: 0; padding: 0.25rem 0.5rem; border-radius: 0.375rem; }
 .legend .row.on { background: var(--primary-soft); }
 .legend .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .legend .val { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .legend .pct { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* 主页的饼图卡（计时器和时间线之间的一块，高度 = 计时器正方形的边长）：第一行标题 + 总计，下面左边饼图、右边图例。
    卡片矮，高度是瓶颈，图例放右边几乎不占饼图的大小；事项多时图例内部滚动。卡片不够宽（窄窗口，内容宽不足 392px）时藏掉图例、饼图占满——数字看悬浮提示和统计看板 */
-.home-pie { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) max-content; grid-template-rows: auto minmax(0, 1fr); gap: 8px 12px; }
+.home-pie { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) max-content; grid-template-rows: auto minmax(0, 1fr); gap: 0.5rem 0.75rem; }
 .home-pie h2 { grid-column: 1; grid-row: 1; min-width: 0; margin: 0; align-self: baseline; }
 .home-pie .pie-total { grid-column: 2; grid-row: 1; align-self: baseline; }
 #homePie { grid-column: 1; grid-row: 2; height: 100%; cursor: default; }
-.home-pie .legend { grid-column: 2; grid-row: 2; width: 230px; margin-top: 0; min-height: 0; overflow-y: auto; align-content: start; } /* 230px = 图例一列的最小宽度；行不拉伸，不然只有一行时悬停底色会铺满整块 */
+.home-pie .legend { grid-column: 2; grid-row: 2; width: 14.375rem; margin-top: 0; min-height: 0; overflow-y: auto; align-content: start; } /* 230px = 图例一列的最小宽度；行不拉伸，不然只有一行时悬停底色会铺满整块 */
 @container (max-width: 391px) {
   .home-pie .legend { display: none; }
   #homePie { grid-column: 1 / -1; }
 }
 /* 表格卡没有内边距：表格贴着卡片边缘铺开（首列 / 表头自带 20px / 12px 的留白），卡片把滚动内容裁在圆角里 */
 .table-card { padding: 0; overflow: hidden; }
-.table-wrap { overflow: auto; max-height: 360px; }
-.table-wrap .empty { padding: 36px 20px; }
-table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
-th, td { padding: 7px 12px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-th { font-size: 12px; font-weight: 400; color: var(--muted); }
-th:first-child, td:first-child { text-align: left; position: sticky; left: 0; padding-left: 20px; background: var(--card); }
+.table-wrap { overflow: auto; max-height: 22.5rem; }
+.table-wrap .empty { padding: 2.25rem 1.25rem; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 0.8125rem; }
+th, td { padding: 0.4375rem 0.75rem; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+th { font-size: 0.75rem; font-weight: 400; color: var(--muted); }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; padding-left: 1.25rem; background: var(--card); }
 thead th { position: sticky; top: 0; background: var(--card); z-index: 1; }
 thead th:first-child { z-index: 2; }
 tbody tr:hover td { background: var(--soft); }
 tr.total td { font-weight: 600; background: var(--soft); position: sticky; bottom: 0; }
 tr.total td:first-child { z-index: 1; }
 td.zero { color: var(--faint); }
-th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
+th .dot { width: 0.5rem; height: 0.5rem; margin-right: 0.375rem; vertical-align: 0.0625rem; }
 
 /* 热力图：仿 GitHub 的一年格子——一列一周（周一起）、一行一个星期几，格子颜色是当天的总时长（分四级，见脚本 renderHeat）。
    --cell 是格子边长，由脚本按卡片宽度定（放得下时最大 13px，窄屏缩到 7px，再窄就横向滚动）；周几标签在滚动区外面，不跟着滚 */
-.heat-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 8px; }
+.heat-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.375rem 0.75rem; margin-bottom: 0.5rem; }
 .heat-head h3 { margin: 0; }
 /* 年份标签：同筛选面板的快速选择（无边框、次要色，悬停浅底，当前年墨色加粗） */
-.heat-years { display: flex; flex-wrap: wrap; gap: 2px; }
-.heat-years button { padding: 2px 8px; border: 0; background: transparent; color: var(--muted); font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.heat-years { display: flex; flex-wrap: wrap; gap: 0.125rem; }
+.heat-years button { padding: 0.125rem 0.5rem; border: 0; background: transparent; color: var(--muted); font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 .heat-years button:hover { background: var(--soft); color: var(--text); }
 .heat-years button.on { background: var(--primary-soft); color: var(--text); font-weight: 700; }
-.heat-wrap { --cell: 12px; display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 6px; }
-.heat-days { display: grid; grid-template-rows: repeat(7, var(--cell)); gap: 3px; padding-top: 18px; font: 11px/1 var(--font-num); color: var(--muted); } /* 顶部留出月份行的高度（14 + 4） */
+.heat-wrap { --cell: 0.75rem; display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 0.375rem; }
+.heat-days { display: grid; grid-template-rows: repeat(7, var(--cell)); gap: 0.1875rem; padding-top: 1.125rem; font: 0.6875rem/1 var(--font-num); color: var(--muted); } /* 顶部留出月份行的高度（14 + 4） */
 .heat-days span { align-self: center; }
 .heat-scroll { overflow-x: auto; }
-.heat-months { display: grid; grid-template-columns: repeat(var(--cols), var(--cell)); gap: 3px; height: 14px; margin-bottom: 4px; }
-.heat-month { font: 11px/14px var(--font-num); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; } /* 文字从所在列的左缘起，比列宽长就向右溢出 */
-.heat { display: grid; grid-template-rows: repeat(7, var(--cell)); grid-auto-flow: column; grid-auto-columns: var(--cell); gap: 3px; }
+.heat-months { display: grid; grid-template-columns: repeat(var(--cols), var(--cell)); gap: 0.1875rem; height: 0.875rem; margin-bottom: 0.25rem; }
+.heat-month { font: 0.6875rem/0.875rem var(--font-num); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; } /* 文字从所在列的左缘起，比列宽长就向右溢出 */
+.heat { display: grid; grid-template-rows: repeat(7, var(--cell)); grid-auto-flow: column; grid-auto-columns: var(--cell); gap: 0.1875rem; }
 /* 格子和图例的色块共用五档颜色；不属于这一年的格子（年初、年末补齐整周的日子）不画 */
-.heat-cell, .heat-scale i { border-radius: 2px; background: var(--heat-0); }
+.heat-cell, .heat-scale i { border-radius: 0.125rem; background: var(--heat-0); }
 .heat-cell[data-l="1"], .heat-scale i[data-l="1"] { background: var(--heat-1); }
 .heat-cell[data-l="2"], .heat-scale i[data-l="2"] { background: var(--heat-2); }
 .heat-cell[data-l="3"], .heat-scale i[data-l="3"] { background: var(--heat-3); }
@@ -359,18 +365,18 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
 .heat-cell:hover:not(.void) { box-shadow: inset 0 0 0 1px var(--muted); } /* 内描边：画在格子里面，不会被滚动区裁掉 */
 .heat-cell.today { box-shadow: inset 0 0 0 1px var(--primary); } /* 今天：细描边（默认模式不计数，格子是空的） */
 .heat-cell.dim { opacity: .3; } /* 折线图上选了时间桶时，不属于它的格子淡显 */
-.heat-scale { display: flex; justify-content: flex-end; align-items: center; gap: 3px; margin-top: 8px; font-size: 12px; color: var(--muted); }
-.heat-scale i { width: 11px; height: 11px; }
+.heat-scale { display: flex; justify-content: flex-end; align-items: center; gap: 0.1875rem; margin-top: 0.5rem; font-size: 0.75rem; color: var(--muted); }
+.heat-scale i { width: 0.6875rem; height: 0.6875rem; }
 
 /* 提示气泡和 toast：白底描边，和页面一样是明亮的 */
-#tip { position: fixed; display: none; pointer-events: none; background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; font-size: 12px; line-height: 1.6; z-index: 10; max-width: 280px; box-shadow: 0 4px 12px rgba(0, 0, 0, .12); }
-#toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px); background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0, 0, 0, .12); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 11; }
+#tip { position: fixed; display: none; pointer-events: none; background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 0.375rem 0.625rem; border-radius: 0.5rem; font-size: 0.75rem; line-height: 1.6; z-index: 10; max-width: 17.5rem; box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, .12); }
+#toast { position: fixed; left: 50%; bottom: 1.75rem; transform: translateX(-50%) translateY(1.25rem); background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 0.5rem 0.875rem; border-radius: 0.625rem; box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, .12); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 11; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 @media (min-width: 1500px) { /* 很宽的屏幕上两张图并排：左折线图、右饼图，同一行等高（饼图画布矮一点，两张卡才是扁的长方形），热力图和表格卡通栏 */
   .stats-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .table-card, .heat-card { grid-column: 1 / -1; }
-  .pie-box { grid-template-rows: auto 280px; }
+  .pie-box { grid-template-rows: auto 17.5rem; }
 }
 @media (max-width: 1000px) {
   .home { grid-template-columns: 1fr; } /* 窄屏：时间线挪到下方通栏 */
@@ -378,21 +384,21 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
 @media (max-width: 860px) {
   .app { flex-direction: column; }
   /* 侧边栏变成吸顶的横条：要自带底色，免得滚动时内容从下面透出来 */
-  .sidebar { position: sticky; z-index: 5; width: auto; height: auto; overflow: visible; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .sidebar { position: sticky; z-index: 5; width: auto; height: auto; overflow: visible; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.625rem 0.875rem; background: var(--bg); border-bottom: 1px solid var(--border); }
   .brand { padding: 0; }
   .nav { flex-direction: row; }
-  .nav-item { padding: 6px 10px; }
-  .side-foot { margin: 0 0 0 auto; flex-direction: row; flex-wrap: wrap; gap: 4px; }
-  main { padding: 14px; }
+  .nav-item { padding: 0.375rem 0.625rem; }
+  .side-foot { margin: 0 0 0 auto; flex-direction: row; flex-wrap: wrap; gap: 0.25rem; }
+  main { padding: 0.875rem; }
   /* 左栏不再撑满一屏：计时器、饼图、事项上下排，各按内容高；事项单列；饼图 240px 高，图例回到饼图下方 */
   .home-main { min-height: 0; }
   .home-top { flex-direction: column; height: auto; }
   .home-top > .timer { width: auto; height: auto; }
-  .home-pie { flex: none; height: auto; grid-template-rows: auto 240px auto; }
+  .home-pie { flex: none; height: auto; grid-template-rows: auto 15rem auto; }
   #homePie { grid-column: 1 / -1; }
   .home-pie .legend { display: grid; grid-column: 1 / -1; grid-row: 3; width: auto; overflow: visible; }
   .items { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
-  .kpis { grid-template-columns: repeat(2, 1fr); gap: 16px 0; }
+  .kpis { grid-template-columns: repeat(2, 1fr); gap: 1rem 0; }
   .kpi:nth-child(odd) { padding-left: 0; border-left: 0; }
 }
 /* 系统设置了“减少动态效果”时不闪烁、不做过渡 */
@@ -517,7 +523,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
           </label>
           <!-- 预览模式：默认不计入今天（今天还没过完）；勾上后假定今天不会再增加新的记录，把今天也算进来 -->
           <label title="今天还没过完，默认不计入统计。预览模式假定今天不会再增加新的记录，把今天也算进来"><input type="checkbox" id="previewChk"><span>预览今天</span></label>
-          <label id="customDaysWrap" hidden><span>每</span> <input type="number" id="customDays" value="7" min="1" max="365" style="width:70px"> <span>天</span></label>
+          <label id="customDaysWrap" hidden><span>每</span> <input type="number" id="customDays" value="7" min="1" max="365" style="width:4.375rem"> <span>天</span></label>
         </div>
       </header>
       <div class="kpis" id="kpis"></div>
@@ -659,6 +665,9 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   const FONT = (size, weight) => `${weight || 400} ${size}px ${cssVar('--font')}`;
   const FONT_NUM = (size, weight) => `${weight || 400} ${size}px ${cssVar('--font-num')}`;
   const COLORS = { text: cssVar('--text'), muted: cssVar('--muted'), primary: cssVar('--primary'), grid: '#eef0f3', axis: '#dde0e5' };
+  // 界面尺度：样式里的长度都是 rem，根字号跟着视口放大（见样式开头的 html 规则），大屏上整套界面等比变大。这里是放大倍数——1 个设计像素合多少实际像素，
+  // 脚本里量的像素（画布、热力图格子、弹层和提示框的位置）都要乘上它。读根字号而不自己按视口算，是为了和样式始终一致
+  const uiScale = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
 
   // ---------- 状态 ----------
   const KEY = 'time-tracker-demo-v1';
@@ -1286,9 +1295,9 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   function placePicker() {
     if (dtPop.hidden) return;
     dtPop.style.top = dtPop.style.bottom = dtPop.style.maxHeight = '';
-    const r = dtWrap.getBoundingClientRect(), h = dtPop.offsetHeight, gap = 6, m = 16, vw = document.documentElement.clientWidth; // clientWidth 不含滚动条
+    const k = uiScale(), r = dtWrap.getBoundingClientRect(), h = dtPop.offsetHeight, gap = 6 * k, m = 16 * k, vw = document.documentElement.clientWidth; // clientWidth 不含滚动条
     const below = innerHeight - r.bottom - gap - m, above = r.top - gap - m, up = h > below && above > below;
-    dtPop.style.maxHeight = Math.max(160, Math.floor(Math.min(h, up ? above : below))) + 'px';
+    dtPop.style.maxHeight = Math.max(160 * k, Math.floor(Math.min(h, up ? above : below))) + 'px';
     dtPop.style[up ? 'bottom' : 'top'] = r.height + gap + 'px';
     dtPop.style.left = Math.max(m, Math.min(r.left + r.width / 2 - dtPop.offsetWidth / 2, vw - m - dtPop.offsetWidth)) - r.left + 'px';
   }
@@ -1474,13 +1483,14 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     heatGrid.querySelectorAll('.heat-cell').forEach(c => c.classList.toggle('dim', touch && +c.dataset.b !== ui.point));
   }
 
-  // 热力图格子的大小：按卡片宽度算，一行放得下整年时格子最大 13px，放不下（窄屏）缩到 7px，再窄就横向滚动（见样式）。
+  // 热力图格子的大小：按卡片宽度算，一行放得下整年时格子最大 13px，放不下（窄屏）缩到 7px，再窄就横向滚动（见样式）。px 都指设计像素，大屏上跟着界面尺度放大。
   // 统计页隐藏时量不到宽度，切回来时再算（route）；卡片宽度变化由标题行上的 ResizeObserver 触发（见启动）
   function layoutHeat() {
     if (statsView.hidden || !heat.cols) return;
     const w = heatScroll.clientWidth;
     if (!w) return; // 刚显示出来、还没排出尺寸：先沿用样式里的默认值，等 ResizeObserver 的下一帧再算（否则会被最小值钳成 7px）
-    const cell = Math.max(7, Math.min(13, Math.floor((w - (heat.cols - 1) * 3) / heat.cols))); // 3 是格子间距
+    const k = uiScale(), fit = Math.floor((w - (heat.cols - 1) * 3 * k) / heat.cols); // 一行放得下时的格子边长；3 是格子间距
+    const cell = Math.round(Math.max(7 * k, Math.min(13 * k, fit)) * 100) / 100;
     if (cell === heat.cell) return;
     heat.cell = cell;
     heatWrap.style.setProperty('--cell', cell + 'px');
@@ -1488,15 +1498,16 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
 
   // ---------- 画布图表 ----------
   function setupCanvas(canvas) {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
+    // 画布的大小按设计像素量（实际像素 ÷ 界面尺度），再把界面尺度并进变换：绘制代码里的留白、字号、半径都是设计像素，大屏上和页面一起放大，画出来仍是满分辨率
+    const k = uiScale(), w = canvas.clientWidth / k, h = canvas.clientHeight / k;
     if (!w || !h) return null;
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = (window.devicePixelRatio || 1) * k;
     const W = Math.round(w * dpr), H = Math.round(h * dpr);
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    return { ctx, w, h };
+    return { ctx, w, h, k };
   }
 
   function truncate(ctx, text, maxW) {
@@ -1511,9 +1522,10 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   function showTip(html, x, y) {
     tip.innerHTML = html; tip.style.display = 'block';
     const r = tip.getBoundingClientRect();
-    let left = x + 14, top = y + 14;
-    if (left + r.width > innerWidth - 8) left = x - r.width - 14;
-    if (top + r.height > innerHeight - 8) top = y - r.height - 14;
+    const o = 14 * uiScale(), edge = 8 * uiScale();
+    let left = x + o, top = y + o;
+    if (left + r.width > innerWidth - edge) left = x - r.width - o;
+    if (top + r.height > innerHeight - edge) top = y - r.height - o;
     tip.style.left = left + 'px'; tip.style.top = top + 'px';
   }
   const hideTip = () => { tip.style.display = 'none'; };
@@ -1528,7 +1540,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     const pad = labeled ? Math.min(160, w * 0.3) : 10; // 两侧留给标签的宽度
     const cx = w / 2, cy = h / 2;
     const R = labeled ? Math.min(h / 2 - 28, (w - 2 * pad) / 2) : Math.min(h / 2 - 14, w / 2 - 14);
-    P.geom = { cx, cy, R, total, slices: data.map(() => ({})) };
+    P.geom = { cx, cy, R, total, k: c.k, slices: data.map(() => ({})) };
     ctx.textBaseline = 'middle';
     if (!data.length) {
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fillStyle = '#eceef1'; ctx.fill();
@@ -1597,7 +1609,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   // 饼图实例（统计看板、主页各一个）：data 是 [{ item, ms }]，geom 记着每个扇区的角度，用来判断鼠标落在哪个扇区。
   // labelW 是画引导线标签需要的最小画布宽度（画布窄于它就只画饼图，数字看图例）
   function createPie(canvas, legend, totalEl, labelW) {
-    const P = { canvas, legend, totalEl, labelW: labelW || 400, data: [], hover: -1, geom: { cx: 0, cy: 0, R: 0, total: 0, slices: [] } };
+    const P = { canvas, legend, totalEl, labelW: labelW || 400, data: [], hover: -1, geom: { cx: 0, cy: 0, R: 0, total: 0, k: 1, slices: [] } };
     P.draw = () => drawPie(P);
     // 换一份数据：取消悬浮高亮，重写总计和图例（HTML 列表，名字不会被挤掉）
     P.render = data => {
@@ -1617,7 +1629,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     canvas.addEventListener('mousemove', e => {
       if (!P.geom.slices.length) return;
       const rect = canvas.getBoundingClientRect();
-      const dx = e.clientX - rect.left - P.geom.cx, dy = e.clientY - rect.top - P.geom.cy;
+      const dx = (e.clientX - rect.left) / P.geom.k - P.geom.cx, dy = (e.clientY - rect.top) / P.geom.k - P.geom.cy; // 鼠标坐标先换回设计像素
       let i = -1;
       if (Math.hypot(dx, dy) <= P.geom.R + 6) {
         let a = Math.atan2(dy, dx);
@@ -1667,7 +1679,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
     const maxMs = (unit === 'h' ? max * 60 : max) * MIN;
     const xOf = i => padL + (i + 0.5) * plotW / n;
     const yOf = ms => padT + plotH - ms / maxMs * plotH;
-    lineGeom = { padL, plotW, n, xOf, yOf };
+    lineGeom = { padL, plotW, n, xOf, yOf, k: c.k };
     // 网格与纵轴
     for (let k = 0; k * step <= max + 1e-9; k++) {
       const v = k * step, y = yOf((unit === 'h' ? v * 60 : v) * MIN);
@@ -1944,7 +1956,7 @@ th .dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
   // 鼠标落在折线图的第几个时间桶上
   function lineIndexAt(e) {
     const { padL, plotW, n } = lineGeom;
-    const x = e.clientX - lineCanvas.getBoundingClientRect().left;
+    const x = (e.clientX - lineCanvas.getBoundingClientRect().left) / lineGeom.k; // 鼠标坐标换回设计像素
     return Math.max(0, Math.min(n - 1, Math.floor((x - padL) / (plotW / n))));
   }
   // 折线图某个时间桶的悬浮提示：时段、总时长、前几个事项，以及点一下能做什么。留空的桶（今天、未来）只说明为什么没有数据
